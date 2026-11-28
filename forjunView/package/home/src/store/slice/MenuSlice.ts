@@ -49,11 +49,12 @@ export const MenuInfoSlice = createSlice({
   initialState,
   reducers: {
     menuAccess: (state, action) => {
-      const location = action.payload;
-      state.packageList.forEach(packageItem => {
+      const pathname = action.payload.pathname.replace(/\/+$/, '');
+      const currentPath = pathname.startsWith('/forjun/blog/') ? '/forjun/blog' : pathname;
+      state.packageList.forEach((packageItem, index) => {
         packageItem.moduleList?.forEach(moduleItem => {
           moduleItem.menuList?.forEach(menuItem => {
-            if (location.pathname === menuItem.menuPath) {
+            if (currentPath === menuItem.menuPath) {
               // 패키지 , 모듈 , 메뉴 정보 세팅
               state.accessPackageCode = packageItem.packageCode;
               state.accessPackageName = packageItem.packageName;
@@ -62,6 +63,7 @@ export const MenuInfoSlice = createSlice({
               state.accessMenuCode = menuItem.menuCode;
               state.accessMenuName = menuItem.menuName;
               state.accessPath = menuItem.menuPath;
+              state.accessPackageIndex = index;
             }
           });
         });

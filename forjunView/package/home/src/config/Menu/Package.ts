@@ -7,6 +7,18 @@ const packageInfo = [
     packageName: 'Career',
     moduleList: CAREER,
   },
+  {
+    packageCode: 'BLOG',
+    packageName: 'Blog',
+    moduleList: [{
+      moduleCode: 'BLOG_MAIN',
+      moduleName: 'Blog',
+      modulePath: '/forjun/blog',
+      menuList: [
+        { menuCode: 'BLOG_HOME', menuName: '블로그', menuPath: '/forjun/blog' },
+      ],
+    }],
+  },
 ];
 
 export default packageInfo;

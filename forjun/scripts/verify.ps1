@@ -15,6 +15,11 @@ try {
     }
     if ($Suite -eq 'unit') {
         $testClasses = @(
+            'forjun.web.module.blog.api.BlogApiTest',
+            'forjun.web.module.blog.api.BlogSiteSettingsApiTest',
+            'forjun.web.module.blog.application.BlogCategoryServiceTest',
+            'forjun.web.module.blog.application.BlogServiceTest',
+            'forjun.web.module.blog.infrastructure.BlogAuthorLookupAdapterTest',
             'forjun.web.module.history.application.HistoryServiceTest',
             'forjun.web.module.history.api.HistoryRequestValidationTest',
             'forjun.web.module.pageview.application.PageViewServiceTest',

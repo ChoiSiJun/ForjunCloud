@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
@@ -13,11 +13,12 @@ import Container from '@mui/material/Container';
 import { useMediaQuery } from '@mui/material';
 
 // 라우터 Import
-import { Outlet, useNavigate } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from 'react-query';
 import { useAppDispatch } from 'store/ReduxHooks';
 import { persistor } from 'store/ReduxStoreConfig';
 import { authDelete } from 'store/slice/AuthSlice';
+import { menuAccess } from 'store/slice/MenuSlice';
 import GlobalQueryLoadingWrapper from '@ui-kit/app/components/feedback/GlobalQueryLoadingWrapper';
 
 // 헤더바 높이
@@ -32,6 +33,11 @@ export default function AppContainer() {
   const dispatch = useAppDispatch();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    dispatch(menuAccess({ pathname }));
+  }, [dispatch, pathname]);
 
   const handleLogout = () => {
     dispatch(authDelete());

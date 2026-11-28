@@ -83,6 +83,25 @@ public enum ErrorCode {
             HttpStatus.UNAUTHORIZED
     ),
 
+    BLOG_CATEGORY_NOT_FOUND(
+            "블로그 카테고리가 존재하지 않습니다.",
+            "Blog category not found: {}",
+            "BLOG_CATEGORY_NOT_FOUND",
+            HttpStatus.NOT_FOUND
+    ),
+    BLOG_CATEGORY_DUPLICATE(
+            "같은 이름의 블로그 카테고리가 있습니다.",
+            "Blog category name already exists",
+            "BLOG_CATEGORY_DUPLICATE",
+            HttpStatus.CONFLICT
+    ),
+    BLOG_POST_NOT_FOUND(
+            "블로그 글이 존재하지 않습니다.",
+            "Blog post not found: {}",
+            "BLOG_POST_NOT_FOUND",
+            HttpStatus.NOT_FOUND
+    ),
+
     //히스토리
     HISTORY_NOT_FOUND(
             "히스토리가 존재하지 않습니다.",

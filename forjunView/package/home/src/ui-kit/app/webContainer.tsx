@@ -1,11 +1,11 @@
 // WebContainer.tsx
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
-import { Outlet, useNavigate, useParams, useLocation } from 'react-router-dom';
+import { Link, Outlet, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { appTheme } from '@ui-kit/app/themes/appTheme';
 
 export default function WebContainer() {
@@ -13,6 +13,8 @@ export default function WebContainer() {
   const location = useLocation();
   const [activeTab, setActiveTab] = useState<'PERSONAL' | 'SI' | 'SM' | 'RND' | 'TOY'>('PERSONAL');
   const navigate = useNavigate();
+  const blogScrollRef = useRef<HTMLDivElement>(null);
+  const isBlog = /^\/web\/[^/]+\/blog(?:\/|$)/.test(location.pathname);
 
   // 현재 경로가 /forjun/web으로 시작하는지 확인
   const basePath = location.pathname.startsWith('/forjun/web') ? '/forjun/web' : '/web';
@@ -30,6 +32,28 @@ export default function WebContainer() {
       setActiveTab('PERSONAL');
     }
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (isBlog) blogScrollRef.current?.scrollTo({ top: 0 });
+  }, [isBlog, location.pathname]);
+
+  if (isBlog) {
+    return (
+      <ThemeProvider theme={appTheme}>
+        <CssBaseline />
+        <Box sx={{ height: '100dvh', display: 'flex', flexDirection: 'column', bgcolor: 'background.paper' }}>
+          <Box component="header" sx={{ borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
+            <Box sx={{ maxWidth: 1100, mx: 'auto', px: { xs: 2, sm: 4 }, py: 0.5, display: 'flex', justifyContent: 'flex-end' }}>
+              <Button component={Link} to={`/web/${encodeURIComponent(userId ?? '')}/profile`} size="small" sx={{ minHeight: 40 }}>
+                프로필
+              </Button>
+            </Box>
+          </Box>
+          <Box ref={blogScrollRef} sx={{ flex: 1, overflowY: 'auto' }}><Outlet /></Box>
+        </Box>
+      </ThemeProvider>
+    );
+  }
 
   return (
     <ThemeProvider theme={appTheme}>
@@ -219,6 +243,12 @@ export default function WebContainer() {
               }}
             >
               Toy History
+            </Button>
+            <Button
+              onClick={() => navigate(`/web/${encodeURIComponent(userId ?? '')}/blog`)}
+              sx={{ px: 3, flexShrink: 0, borderRadius: 2.5, textTransform: 'none' }}
+            >
+              Blog
             </Button>
           </Stack>
         </Box>

@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { ReactQueryDevtools } from 'react-query/devtools';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 
 import ProtectedRoute from './routing/ProtectedRoute';
 import RouteLoadingFallback from './routing/RouteLoadingFallback';
@@ -17,6 +17,10 @@ const UserAiSettings = lazy(() => import('@pages/user/settings/ai'));
 const UserPrivacySettings = lazy(() => import('@pages/user/settings/privacy'));
 const ErrorPage = lazy(() => import('@pages/error'));
 const OpenPersonal = lazy(() => import('@pages/web/personal'));
+const BlogEditor = lazy(() => import('@pages/blog/BlogEditor'));
+const BlogCustomize = lazy(() => import('@pages/blog/BlogCustomize'));
+const PublicBlog = lazy(() => import('@pages/web/blog'));
+const PublicBlogPost = lazy(() => import('@pages/web/blog').then(module => ({ default: module.PublicBlogPost })));
 const SiHistory = lazy(() => import('@pages/history/si').then(module => ({ default: module.SiHistory })));
 const SmHistory = lazy(() => import('@pages/history/sm').then(module => ({ default: module.SmHistory })));
 const RndHistory = lazy(() => import('@pages/history/rnd').then(module => ({ default: module.RndHistory })));
@@ -25,6 +29,11 @@ const OpenSiHistory = lazy(() => import('@pages/web/history/si').then(module => 
 const OpenSmHistory = lazy(() => import('@pages/web/history/sm').then(module => ({ default: module.OpenSmHistory })));
 const OpenRndHistory = lazy(() => import('@pages/web/history/rnd').then(module => ({ default: module.OpenRndHistory })));
 const OpenToyHistory = lazy(() => import('@pages/web/history/toy').then(module => ({ default: module.OpenToyHistory })));
+
+function RedirectBlogHome() {
+  const { search } = useLocation();
+  return <Navigate replace to={`/forjun/blog${search}`} />;
+}
 
 const ForjunRouter = () => (
   <Suspense fallback={<RouteLoadingFallback />}>
@@ -46,6 +55,12 @@ const ForjunRouter = () => (
           <Route path="history/sm" element={<SmHistory />} />
           <Route path="history/rnd" element={<RndHistory />} />
           <Route path="history/toy" element={<ToyHistory />} />
+          <Route path="blog" element={<PublicBlog owner />} />
+          <Route path="blog/manage" element={<RedirectBlogHome />} />
+          <Route path="blog/categories" element={<RedirectBlogHome />} />
+          <Route path="blog/new" element={<BlogEditor />} />
+          <Route path="blog/customize" element={<BlogCustomize />} />
+          <Route path="blog/:postId/edit" element={<BlogEditor />} />
         </Route>
       </Route>
       <Route path="web/:userId/profile" element={<WebContainer />}>
@@ -56,6 +71,10 @@ const ForjunRouter = () => (
         <Route path="history/sm" element={<OpenSmHistory />} />
         <Route path="history/rnd" element={<OpenRndHistory />} />
         <Route path="history/toy" element={<OpenToyHistory />} />
+      </Route>
+      <Route path="web/:userId/blog" element={<WebContainer />}>
+        <Route index element={<PublicBlog />} />
+        <Route path=":postId" element={<PublicBlogPost />} />
       </Route>
       <Route path="error" element={<ErrorPage />} />
       <Route path="*" element={<ErrorPage />} />
