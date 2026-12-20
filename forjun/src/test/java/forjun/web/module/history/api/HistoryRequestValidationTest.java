@@ -29,4 +29,40 @@ class HistoryRequestValidationTest {
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         verifyNoInteractions(useCase);
     }
+
+    @Test void nullEndDateIsAcceptedForOngoingProject() throws Exception {
+        var useCase = mock(HistoryUsecase.class);
+        var mapper = mock(HistoryApiMapper.class);
+        var controller = new HistoryApi(mock(HistoryQuery.class), useCase, mapper);
+        var mvc = MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .setCustomArgumentResolvers(new org.springframework.web.method.support.HandlerMethodArgumentResolver() {
+                    @Override public boolean supportsParameter(org.springframework.core.MethodParameter parameter) {
+                        return parameter.getParameterType().equals(forjun.web.config.security.CustomUserDetail.class);
+                    }
+                    @Override public Object resolveArgument(org.springframework.core.MethodParameter parameter,
+                                                            org.springframework.web.method.support.ModelAndViewContainer mavContainer,
+                                                            org.springframework.web.context.request.NativeWebRequest webRequest,
+                                                            org.springframework.web.bind.support.WebDataBinderFactory binderFactory) {
+                        var user = mock(forjun.web.config.security.CustomUserDetail.class);
+                        when(user.getUserId()).thenReturn("owner");
+                        return user;
+                    }
+                })
+                .build();
+
+        String body = """
+                {
+                  "category": "SI",
+                  "project": "Ongoing",
+                  "historyStartDate": "2026-01-01",
+                  "historyEndDate": null,
+                  "isPublic": false,
+                  "pinned": true
+                }
+                """;
+        mvc.perform(post("/api/v1/history").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk());
+        verify(useCase).createHistory(any());
+    }
 }

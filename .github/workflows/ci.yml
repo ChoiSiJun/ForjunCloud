@@ -1,0 +1,58 @@
+name: ForTunCloud CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  backend-unit:
+    name: Backend Unit & Architecture Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: forjun
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Run unit and architecture tests
+        run: ./gradlew --console=plain unitTest
+
+  frontend-verify:
+    name: Frontend Lint, Typecheck, Scenario & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: forjunView
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: node .yarn/releases/yarn-4.1.1.cjs install --immutable
+
+      - name: Lint
+        run: node .yarn/releases/yarn-4.1.1.cjs lint
+
+      - name: Typecheck
+        run: node .yarn/releases/yarn-4.1.1.cjs typecheck
+
+      - name: Run personal profile scenario check
+        run: node scripts/test-personal-profile.cjs
+
+      - name: Build home service
+        run: node .yarn/releases/yarn-4.1.1.cjs build

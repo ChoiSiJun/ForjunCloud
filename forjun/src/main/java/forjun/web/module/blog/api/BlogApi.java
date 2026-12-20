@@ -11,6 +11,7 @@ import forjun.web.module.blog.application.BlogService;
 import forjun.web.module.blog.application.BlogService.WritePost;
 import forjun.web.module.blog.domain.BlogCategory;
 import forjun.web.module.blog.domain.BlogPost;
+import forjun.web.module.blog.domain.BlogPostPreview;
 import forjun.web.module.blog.domain.BlogStatus;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -148,8 +149,35 @@ public class BlogApi {
     private static WritePost write(JsonNode request) {
         JsonNode category = request.get("categoryId");
         Long categoryId = category == null || category.isNull() ? null : categoryId(category);
+        JsonNode thumbnail = request.get("thumbnailUrl");
+        boolean thumbnailSpecified = thumbnail != null;
+        String thumbnailUrl = thumbnailSpecified ? thumbnailUrl(thumbnail) : null;
         return new WritePost(text(request, "title", 200), text(request, "bodyMarkdown", 100_000),
-                status(text(request, "status", 9)), category != null, categoryId);
+                status(text(request, "status", 9)), category != null, categoryId,
+                thumbnailSpecified, thumbnailUrl);
+    }
+
+    private static String thumbnailUrl(JsonNode value) {
+        if (value.isNull()) {
+            return null;
+        }
+        if (!value.isTextual()) {
+            throw invalid();
+        }
+        String raw = value.textValue();
+        for (int i = 0; i < raw.length(); i++) {
+            char ch = raw.charAt(i);
+            if (ch == 0 || Character.isISOControl(ch)) {
+                throw invalid();
+            }
+        }
+        if (raw.trim().isEmpty()) {
+            return null;
+        }
+        if (!BlogPostPreview.isValidThumbnailUrl(raw)) {
+            throw invalid();
+        }
+        return raw;
     }
 
     private static String categoryName(JsonNode request) {
@@ -239,21 +267,25 @@ public class BlogApi {
     }
 
     public record PostItem(long id, String title, BlogStatus status,
-                           Instant createdAt, Instant updatedAt, Instant publishedAt, Long categoryId) {
+                           Instant createdAt, Instant updatedAt, Instant publishedAt, Long categoryId,
+                           String excerpt, String thumbnailUrl) {
 
         private static PostItem from(BlogPostList.Item item) {
             return new PostItem(item.id(), item.title(), item.status(),
-                    item.createdAt(), item.updatedAt(), item.publishedAt(), item.categoryId());
+                    item.createdAt(), item.updatedAt(), item.publishedAt(), item.categoryId(),
+                    item.excerpt(), item.thumbnailUrl());
         }
     }
 
 
     public record PostDetail(long id, String title, String bodyMarkdown, BlogStatus status,
-                             Instant createdAt, Instant updatedAt, Instant publishedAt, Long categoryId) {
+                             Instant createdAt, Instant updatedAt, Instant publishedAt, Long categoryId,
+                             String thumbnailUrl) {
 
         private static PostDetail from(BlogPost post) {
             return new PostDetail(post.id(), post.title(), post.bodyMarkdown(), post.status(),
-                    post.createdAt(), post.updatedAt(), post.publishedAt(), post.categoryId());
+                    post.createdAt(), post.updatedAt(), post.publishedAt(), post.categoryId(),
+                    post.thumbnailUrl());
         }
     }
 }

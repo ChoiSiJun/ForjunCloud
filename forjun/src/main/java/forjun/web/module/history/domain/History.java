@@ -39,4 +39,12 @@ public class History {
 
     //히스토리 종료날짜
     private LocalDate  historyEndDate;
+
+    //공개 여부
+    @Builder.Default
+    private Boolean isPublic = Boolean.TRUE;
+
+    //상단 고정 여부
+    @Builder.Default
+    private Boolean pinned = Boolean.FALSE;
 }

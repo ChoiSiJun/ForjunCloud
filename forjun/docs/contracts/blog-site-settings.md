@@ -1,39 +1,50 @@
-# 블로그 꾸미기 API 계약 v1
+# 블로그 꾸미기 API 계약 v1.2 (v1 / v1.1 완전 하위 호환)
 
-- 작업 ID: blog-site-editor-v1 / 상태: 구현 기준 확정
-- blog 모듈의 추가 기능이며 기존 글·카테고리 경로와 데이터는 유지한다. 프런트는 기존 Axios baseURL을 사용한다.
+- 작업 ID: blog-site-editor-v1.2-redesign / 상태: 구현 기준 확정
+- 작성자: 메인 / 확인: backend, frontend
+- blog 모듈의 확장 기능이며 기존 v1/v1.1 JSONB 데이터, 글·카테고리 경로와 100% 하위 호환된다. 별도 DB 마이그레이션은 불필요하다.
 - 관리 경로는 JWT가 필요하며 authorId는 인증 주체에서 결정한다. 미인증은 401. 공개 경로는 익명 접근, Cache-Control: no-store.
 
 | 메서드 | 경로 | JSON 요청 | 성공 응답 |
 | --- | --- | --- | --- |
-| GET | /api/v1/blog/site-settings | 없음 | 200 {"draftConfig":null,"publishedConfig":null} 또는 저장된 값 |
-| PUT | /api/v1/blog/site-settings/draft | Config 객체 | 200 {"draftConfig":Config,"publishedConfig":Config 또는 null} |
-| PUT | /api/v1/blog/site-settings/publish | Config 객체 | 200 {"draftConfig":Config,"publishedConfig":Config} |
-| GET | /api/v1/public-blog/{userId}/site-settings | 없음 | 200 {"publishedConfig":Config 또는 null} |
+| GET | /api/v1/blog/site-settings | 없음 | 200 `{"draftConfig":null,"publishedConfig":null}` 또는 저장된 값 |
+| PUT | /api/v1/blog/site-settings/draft | Config 객체 | 200 `{"draftConfig":Config,"publishedConfig":Config 또는 null}` |
+| PUT | /api/v1/blog/site-settings/publish | Config 객체 | 200 `{"draftConfig":Config,"publishedConfig":Config}` |
+| GET | /api/v1/public-blog/{userId}/site-settings | 없음 | 200 `{"publishedConfig":Config 또는 null}` |
 
-## Config
+## Config (`version: 1` 유지, 선택 필드 확장)
 
-버전 1의 필수 필드는 version, theme, home, article이다. home/article은 화면별 배열이다. 아래는 예시이며, 설정이 없는 블로그는 프런트 기본값으로 렌더링한다.
+필수 필드는 `version`(1), `theme`, `home`, `article`이다. 신규 필드는 모두 선택(optional)이며 생략 시 기존 기본값으로 동작한다. 명시적 `null`이나 허용되지 않은 빈 값은 400 `VALIDATION_FAILED`로 거부한다.
 
-```json
-{"version":1,"theme":{"background":"#FFFFFF","accent":"#335C50","font":"SANS"},"home":[{"id":"h-intro","type":"INTRO","span":12,"breakBefore":false,"text":"일상의 기록"},{"id":"h-category","type":"CATEGORIES","span":3,"breakBefore":true},{"id":"h-latest","type":"LATEST_POSTS","span":9,"breakBefore":false}],"article":[{"id":"a-back","type":"BACK_LINK","span":12,"breakBefore":false},{"id":"a-head","type":"ARTICLE_HEADER","span":12,"breakBefore":false},{"id":"a-body","type":"ARTICLE_BODY","span":12,"breakBefore":false}]}
-```
+### Theme
+- 필수: `background` (`#RRGGBB`), `accent` (`#RRGGBB`), `font` (`SANS` | `SERIF` | `ROUND`)
+- 선택: `mood` (`CLEAN` | `COZY` | `PLAYFUL`, 미지정 시 `CLEAN`)
 
-- theme의 background/accent는 #RRGGBB, font는 SANS, SERIF, ROUND 중 하나다. 색상과 글꼴은 홈·상세 공통이다.
-- 화면별 블록 최대 24개. id는 1~64자의 영문 대소문자·숫자·하이픈·밑줄이며 화면 안에서 고유하다. span은 정수 1~12, breakBefore는 boolean. 첫 블록에서 breakBefore는 무시한다. 각 화면에서 기존 읽기 기능을 유지하기 위해 홈의 LATEST_POSTS, 상세의 ARTICLE_HEADER와 ARTICLE_BODY는 각각 정확히 하나 필요하다. 다른 블록은 반복 가능하다.
-- 홈 type: INTRO, TEXT, DIVIDER, CATEGORIES, LATEST_POSTS, FEATURED_POST. 상세 type: BACK_LINK, ARTICLE_HEADER, ARTICLE_BODY, CATEGORIES, LATEST_POSTS, TEXT, DIVIDER. INTRO/TEXT만 선택적 text(plain text, 최대 1000자)를 가진다. FEATURED_POST만 필수 postId(양의 정수, JS safe integer 범위)를 가진다. 게시 시 해당 ID가 공개인지 강제하지 않고 렌더링 시 해당 작성자의 공개 글 상세 API에서 읽을 수 있을 때만 표시한다.
-- 잘못된 필드·누락·타입·범위는 400 VALIDATION_FAILED. 허용 필드 이외의 HTML·CSS·URL 등은 저장하지 않는다. 공개 응답은 publishedConfig만 반환한다.
-- 배열 순서대로 채우며 width 합이 12를 넘거나 breakBefore가 있으면 줄을 새로 시작한다. 화면이 좁으면 배열 순서대로 한 블록씩 쌓는다. 자동 줄바꿈 위치는 저장하지 않는다.
+### Block 공통 및 타입별 허용 필드
+- 공통 필수: `id` (`[a-zA-Z0-9_-]{1,64}`, 화면 내 고유), `type`, `span` (정수 1~12), `breakBefore` (boolean)
+- 화면별 최대 24개. 홈은 `LATEST_POSTS` 정확히 1개, 상세는 `ARTICLE_HEADER`와 `ARTICLE_BODY` 각 1개 필수.
+- 허용 타입:
+  - 홈: `INTRO`, `TEXT`, `DIVIDER`, `CATEGORIES`, `LATEST_POSTS`, `FEATURED_POST`, `PROFILE`, `LINKS`, `IMAGE`, `QUOTE`, `CALLOUT`, `SPACER`
+  - 상세: `BACK_LINK`, `ARTICLE_HEADER`, `ARTICLE_BODY`, `CATEGORIES`, `LATEST_POSTS`, `TEXT`, `DIVIDER`, `PROFILE`, `LINKS`, `IMAGE`, `QUOTE`, `CALLOUT`, `SPACER`
+- 타입별 허용 선택/필수 필드:
+  - `INTRO`: 선택 `text` (<=1000), `subtitle` (<=300), `imageUrl` (유효 이미지 URL), `align` (`LEFT` | `CENTER`)
+  - `TEXT`: 선택 `text` (<=1000)
+  - `CATEGORIES`: 선택 `orientation` (`HORIZONTAL` | `VERTICAL`, 미지정 시 `HORIZONTAL`)
+  - `LATEST_POSTS`: 선택 `layout` (`LIST` | `GRID` | `COMPACT`, 미지정 시 `LIST`)
+  - `FEATURED_POST`: 필수 `postId` (1 ~ JS safe integer)
+  - `PROFILE`: 선택 `text` (이름/닉네임, <=100), `subtitle` (짧은 소개, <=300), `imageUrl` (유효 이미지 URL), `align` (`LEFT` | `CENTER`)
+  - `LINKS`: 선택 `text` (섹션 제목, <=100), `links` (배열 최대 8개, 각 항목 `{ "label": string(1~40자, 공백만 불가), "url": string(<=500자, http:// 또는 https:// 유효 호스트만 허용) }`)
+  - `IMAGE`: 선택 `imageUrl` (유효 이미지 URL), `text` (캡션, <=200), `align` (`LEFT` | `CENTER`)
+  - `QUOTE`: 선택 `text` (인용 문구, <=500), `subtitle` (출처, <=100), `align` (`LEFT` | `CENTER`)
+  - `CALLOUT`: 선택 `text` (제목, <=100), `subtitle` (내용, <=500)
+  - `SPACER`: 선택 `spacerSize` (`SM` | `MD` | `LG`, 미지정 시 `MD`)
+  - `DIVIDER`, `BACK_LINK`, `ARTICLE_HEADER`, `ARTICLE_BODY`: 공통 필드만 허용
+
+### 보안 및 유효성 검증
+- `imageUrl`: `BlogPostPreview.isValidThumbnailUrl`과 동일 기준(소문자 `https://`, `http://` 유효 호스트 또는 `/api/files/download/<1자 이상>`, 공백·제어문자·NUL·역슬래시·`..`·`%2e%2e` 차단, 최대 1000자).
+- `links[].url`: 소문자 `https://` 또는 `http://` 유효 호스트만 허용(최대 500자, 공백·제어문자·NUL·역슬래시·`javascript:`·`data:` 차단).
+- 허용되지 않은 필드·타입·범위·명시적 `null`은 모두 400 `VALIDATION_FAILED`.
 
 ## 저장 및 배포
 
-blog_site_settings는 author_id(PK/FK users.id), draft_config(JSONB), published_config(JSONB nullable)를 보관한다. 초안 PUT은 기존 공개 설정을 유지하며 공개 PUT은 요청 설정을 초안과 공개에 원자적으로 적용한다. 동일 PUT 반복은 같은 설정으로 수렴한다. 기존 계정은 데이터 없이 현재 기본 화면을 볼 수 있다. 기존 블로그 마이그레이션 적용 후 blog-site-settings.sql을 적용하고 서버와 프런트를 배포한다.
-
-## 검증 대상
-
-인증·작성자 분리, 공개에서 초안 누출 방지, 검증 오류, 저장/공개/재편집, 기존 홈·상세 URL, 드래그 옆/위·아래 배치, 너비 넘침 자동 줄바꿈, 모바일, 대표 글 비공개 처리.
-
-
-## 검증 결과
-
-백엔드 선택 테스트 68개(사이트 설정 23개), 프런트 기본 검증, 배치 계산과 편집·API 모의 응답 검증이 통과했다. Chrome에서 모의 데이터로 360px·1200px 화면의 블록 배치를 확인했다. 브라우저에서의 실제 드래그, 실제 API·PostgreSQL 연동 및 마이그레이션 실행은 검증 범위에서 제외했다.
+`blog_site_settings`의 JSONB 컬럼을 그대로 사용하므로 DB 마이그레이션이 불필요하다. 서버와 프런트를 동시 배포하면 기존 v1/v1.1 설정이 그대로 유지되면서 신규 블록과 카테고리 수직/수평 옵션을 바로 사용할 수 있다.

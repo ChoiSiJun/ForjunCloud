@@ -5,8 +5,13 @@ import forjun.web.config.security.CustomUserDetail;
 import forjun.web.module.blog.application.BlogSiteSettingsService;
 import forjun.web.module.blog.application.port.out.BlogSiteSettingsStore.Settings;
 import forjun.web.module.blog.domain.BlogSiteConfig;
+import forjun.web.module.blog.domain.BlogSiteConfig.Align;
 import forjun.web.module.blog.domain.BlogSiteConfig.BlockType;
 import forjun.web.module.blog.domain.BlogSiteConfig.Font;
+import forjun.web.module.blog.domain.BlogSiteConfig.Mood;
+import forjun.web.module.blog.domain.BlogSiteConfig.Orientation;
+import forjun.web.module.blog.domain.BlogSiteConfig.PostsLayout;
+import forjun.web.module.blog.domain.BlogSiteConfig.SpacerSize;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
@@ -67,20 +72,58 @@ public class BlogSiteSettingsApi {
 
         private static Config from(BlogSiteConfig config) {
             return config == null ? null : new Config(config.version(),
-                    new Theme(config.theme().background(), config.theme().accent(), config.theme().font()),
+                    Theme.from(config.theme()),
                     config.home().stream().map(Block::from).toList(),
                     config.article().stream().map(Block::from).toList());
         }
     }
 
-    public record Theme(String background, String accent, Font font) {
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Theme(String background, String accent, Font font, Mood mood) {
+
+        private static Theme from(BlogSiteConfig.Theme theme) {
+            return new Theme(theme.background(), theme.accent(), theme.font(), theme.mood());
+        }
+    }
+
+    public record LinkItem(String label, String url) {
+
+        private static LinkItem from(BlogSiteConfig.LinkItem item) {
+            return new LinkItem(item.label(), item.url());
+        }
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record Block(String id, BlockType type, int span, boolean breakBefore, String text, Long postId) {
+    public record Block(
+            String id,
+            BlockType type,
+            int span,
+            boolean breakBefore,
+            String text,
+            String subtitle,
+            String imageUrl,
+            Align align,
+            PostsLayout layout,
+            Orientation orientation,
+            SpacerSize spacerSize,
+            Long postId,
+            List<LinkItem> links) {
 
         private static Block from(BlogSiteConfig.Block block) {
-            return new Block(block.id(), block.type(), block.span(), block.breakBefore(), block.text(), block.postId());
+            return new Block(
+                    block.id(),
+                    block.type(),
+                    block.span(),
+                    block.breakBefore(),
+                    block.text(),
+                    block.subtitle(),
+                    block.imageUrl(),
+                    block.align(),
+                    block.layout(),
+                    block.orientation(),
+                    block.spacerSize(),
+                    block.postId(),
+                    block.links() == null ? null : block.links().stream().map(LinkItem::from).toList());
         }
     }
 }

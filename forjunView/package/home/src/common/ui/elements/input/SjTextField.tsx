@@ -20,6 +20,7 @@ export interface SjTextFieldProps {
   multiline?: boolean;
   rows?: number;
   placeholder?: string;
+  disabled?: boolean;
 }
 
 const SjTextField = ({
@@ -41,6 +42,7 @@ const SjTextField = ({
   multiline,
   rows,
   placeholder,
+  disabled,
 }: SjTextFieldProps) => {
   // textFieldType을 MUI variant로 변환
   const getVariant = (): 'outlined' | 'filled' | 'standard' => {
@@ -73,6 +75,7 @@ const SjTextField = ({
       multiline={multiline}
       rows={rows}
       placeholder={placeholder}
+      disabled={disabled}
     />
   );
 };

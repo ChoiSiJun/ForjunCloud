@@ -148,7 +148,7 @@ export default function ProfileSummarySection() {
     try {
       normalized = { ...readSummaryDraft(draft), published: draft.published };
     } catch {
-      setFeedback({ error: true, text: '모든 요약 항목과 강점 근거를 입력하고 글자 수를 확인해 주세요.' });
+      setFeedback({ error: true, text: '모든 요약 항목과 핵심 역량 근거를 입력하고 글자 수를 확인해 주세요.' });
       return;
     }
     try {
@@ -162,13 +162,13 @@ export default function ProfileSummarySection() {
     }
   };
 
-  const heading = <Typography id="profile-summary-title" component="h2" variant="h5" fontWeight={700}>프로필 요약</Typography>;
+  const heading = <Typography id="profile-summary-title" component="h2" variant="h5" fontWeight={700}>핵심 경력 요약</Typography>;
   if (summary.isLoading || summary.isError) {
     return (
       <Stack component="section" spacing={2} aria-labelledby="profile-summary-title">
         {heading}
-        {summary.isLoading && <CircularProgress aria-label="프로필 요약 불러오는 중" />}
-        {summary.isError && <Alert severity="error" action={<Button onClick={() => summary.refetch()}>다시 시도</Button>}>요약을 불러오지 못했습니다.</Alert>}
+        {summary.isLoading && <CircularProgress aria-label="핵심 경력 요약 불러오는 중" />}
+        {summary.isError && <Alert severity="error" action={<Button onClick={() => summary.refetch()}>다시 시도</Button>}>핵심 경력 요약을 불러오지 못했습니다.</Alert>}
       </Stack>
     );
   }
@@ -178,7 +178,7 @@ export default function ProfileSummarySection() {
       {heading}
       <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
         {!summary.data && !hasPreview && !editing && (
-          <Button variant="contained" onClick={() => setEditing(true)}>프로필 요약 만들기</Button>
+          <Button variant="contained" onClick={() => setEditing(true)}>핵심 경력 요약 작성하기</Button>
         )}
         <Button variant="outlined" onClick={() => setShowAiTools(!showAiTools)} aria-expanded={showAiTools}>
           {showAiTools ? 'AI 도구 닫기' : 'AI로 초안 만들기'}
@@ -215,7 +215,7 @@ export default function ProfileSummarySection() {
       {(editing || hasPreview || summary.data) && <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, overflowWrap: 'anywhere' }}>
         <Stack spacing={2}>
           <Stack direction="row" alignItems="center" justifyContent="space-between" useFlexGap flexWrap="wrap" gap={1}>
-            <Typography component="h3" variant="h6">프로필 소개</Typography>
+            <Typography component="h3" variant="h6">핵심 경력 요약 내용</Typography>
             <Button onClick={() => setEditing(!editing)} disabled={busy}>{editing ? '미리보기' : '편집하기'}</Button>
           </Stack>
           {isUnsaved && <Typography role="status" color="text.secondary" variant="body2">저장하지 않은 초안</Typography>}
@@ -229,13 +229,13 @@ export default function ProfileSummarySection() {
               )}
               {draft.workingStyle && (
                 <Box>
-                  <Typography component="h4" fontWeight={700}>일하는 방식</Typography>
+                  <Typography component="h4" fontWeight={700}>업무 · 협업 방식</Typography>
                   <Typography>{draft.workingStyle}</Typography>
                 </Box>
               )}
               {draft.strengths.length > 0 && (
                 <Stack spacing={1}>
-                  <Typography component="h4" fontWeight={700}>핵심 강점</Typography>
+                  <Typography component="h4" fontWeight={700}>핵심 역량</Typography>
                   {draft.strengths.map(({ title, evidence }, index) => (
                     <Box key={strengthKeys[index]}>
                       <Typography component="h5" fontWeight={700}>{title}</Typography>
@@ -253,17 +253,17 @@ export default function ProfileSummarySection() {
               <TextField label="해결한 문제와 결과" multiline minRows={3} value={draft.representativeExperience} inputProps={{ maxLength: 2000 }} disabled={busy}
                 helperText="가장 관련성 높은 사례에서 문제, 직접 한 일, 확인된 결과를 1~2문장으로 작성하세요."
                 onChange={event => update({ representativeExperience: event.target.value })} />
-              <TextField label="일하는 방식" multiline minRows={3} value={draft.workingStyle} inputProps={{ maxLength: 2000 }} disabled={busy} onChange={event => update({ workingStyle: event.target.value })} />
-              <Typography component="h4" fontWeight={700}>핵심 강점</Typography>
+              <TextField label="업무 · 협업 방식" multiline minRows={3} value={draft.workingStyle} inputProps={{ maxLength: 2000 }} disabled={busy} onChange={event => update({ workingStyle: event.target.value })} />
+              <Typography component="h4" fontWeight={700}>핵심 역량</Typography>
               {draft.strengths.map((strength, index) => (
                 <Stack spacing={1} key={strengthKeys[index]}>
-                  <TextField label={`강점 ${index + 1}`} value={strength.title} inputProps={{ maxLength: 100 }} disabled={busy} onChange={event => update({ strengths: draft.strengths.map((item, i) => i === index ? { ...item, title: event.target.value } : item) })} />
-                  <TextField label={`강점 ${index + 1}의 근거`} multiline value={strength.evidence} inputProps={{ maxLength: 600 }} disabled={busy} onChange={event => update({ strengths: draft.strengths.map((item, i) => i === index ? { ...item, evidence: event.target.value } : item) })} />
-                  <Button onClick={() => update({ strengths: draft.strengths.filter((_, i) => i !== index) })} disabled={busy}>강점 삭제</Button>
+                  <TextField label={`핵심 역량 ${index + 1}`} value={strength.title} inputProps={{ maxLength: 100 }} disabled={busy} onChange={event => update({ strengths: draft.strengths.map((item, i) => i === index ? { ...item, title: event.target.value } : item) })} />
+                  <TextField label={`핵심 역량 ${index + 1}의 근거`} multiline value={strength.evidence} inputProps={{ maxLength: 600 }} disabled={busy} onChange={event => update({ strengths: draft.strengths.map((item, i) => i === index ? { ...item, evidence: event.target.value } : item) })} />
+                  <Button onClick={() => update({ strengths: draft.strengths.filter((_, i) => i !== index) })} disabled={busy}>역량 삭제</Button>
                 </Stack>
               ))}
-              <Button onClick={() => update({ strengths: [...draft.strengths, { title: '', evidence: '' }] })} disabled={draft.strengths.length >= 3 || busy}>강점 추가</Button>
-              <FormControlLabel control={<Checkbox checked={draft.published} disabled={busy} onChange={event => update({ published: event.target.checked })} />} label="저장한 요약을 공개 프로필에 표시" />
+              <Button onClick={() => update({ strengths: [...draft.strengths, { title: '', evidence: '' }] })} disabled={draft.strengths.length >= 3 || busy}>역량 추가</Button>
+              <FormControlLabel control={<Checkbox checked={draft.published} disabled={busy} onChange={event => update({ published: event.target.checked })} />} label="공개 프로필 상단에 핵심 경력 요약 표시" />
             </Stack>
           )}
           {(editing || isUnsaved) && (

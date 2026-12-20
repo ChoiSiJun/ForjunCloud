@@ -8,6 +8,6 @@ import java.util.List;
 public record BlogPostList(List<Item> items, int page, int size, boolean hasNext) {
 
     public record Item(long id, String title, BlogStatus status, Instant createdAt, Instant updatedAt,
-                       Instant publishedAt, Long categoryId) {
+                       Instant publishedAt, Long categoryId, String excerpt, String thumbnailUrl) {
     }
 }

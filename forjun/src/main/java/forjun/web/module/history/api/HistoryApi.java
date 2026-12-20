@@ -59,7 +59,7 @@ public class HistoryApi {
     /** 히스토리 리스트 가져오기*/
     @Operation(summary = "히스토리 리스트 가져오기", description = "히스토리 리스트 가져오기")
     @GetMapping("/list")
-    public ResponseEntity<List<HistoryDetailResponse>> histories(@AuthenticationPrincipal CustomUserDetail user, @RequestParam String category)
+    public ResponseEntity<List<HistoryDetailResponse>> histories(@AuthenticationPrincipal CustomUserDetail user, @RequestParam(required = false) String category)
     {
         
         return ResponseEntity.ok(historyApiMapper.toHistoryReponseList(

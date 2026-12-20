@@ -83,8 +83,7 @@ node .yarn/releases/yarn-4.1.1.cjs dev
 | 프런트 서비스 빌드 포함 | `powershell -NoProfile -File forjunView/scripts/verify.ps1 -Suite full` |
 | Storybook 빌드까지 포함 | `powershell -NoProfile -File forjunView/scripts/verify.ps1 -Suite full -Storybook` |
 
-테스트 DB는 준비되어 있으며 실행 전 실제 연결·프로필·데이터 정리 방식을 확인합니다.
-전체 테스트는 기본 application 설정도 사용할 수 있으므로 개발/운영 DB와 혼동하지 않습니다.
+테스트 DB는 준비되어 있으며 `@SpringBootTest`(`@Tag("integration")`, `@ActiveProfiles("test")`)는 `forjun/src/test/resources/application-test.yml`의 `TEST_DB_*`·`TEST_JWT_SECRET_KEY` 환경 변수를 사용합니다. 실행 전 실제 테스트 DB 연결과 데이터 정리 방식을 확인합니다.
 스크립트 성공은 브라우저 E2E 성공과 다릅니다. 변경 영향에 따라 관련 테스트를 선택합니다.
 
 - [백엔드 검증 안내](forjun/docs/harness/TESTING.md)
@@ -101,24 +100,18 @@ node .yarn/releases/yarn-4.1.1.cjs dev
 
 ## 하네스와 Git 작업
 
-메인은 백엔드 개발을 기본 담당하고, 독립적인 프런트 작업이 필요할 때 위임합니다.
+메인은 요청 진단·범위 설정·API 계약 확정을 담당하고, 백엔드(`forjun`)·프런트(`forjunView`) 수정과 검증(QA)은 각 담당 에이전트에 위임합니다.
 공통 지침은 [AGENTS.md](AGENTS.md), 상세 운영은 [하네스 안내](harness/README.md)를 참고하세요.
-버그 수정·기능 개선 절차는 [유지보수 스킬](forjun/.agents/skills/forjun-maintenance/SKILL.md)에 있습니다.
+버그 수정·기능 개선 절차는 [백엔드 유지보수 스킬](forjun/.agents/skills/forjun-maintenance/SKILL.md)과 [프런트 유지보수 스킬](forjunView/.agents/skills/forjun-view-maintenance/SKILL.md)에 있습니다.
 
 브랜치·스테이징·커밋·push·merge 등 Git 변경 작업은 사용자가 수행합니다.
 AI는 명시적인 요청이 없으면 읽기 전용 Git 조회와 코드 수정·검증만 수행합니다.
 
-## 통합 저장소 전환 시 확인
+## 저장소 관리 참고
 
-상위 원격 연결과 하위 Git 이력 통합은 별개입니다.
-이 문서를 작성할 때 `forjun/.git`, `forjunView/.git`이 남아 있었습니다.
-중첩 저장소 상태로 추가하면 소스 전체가 일반 파일로 포함되지 않을 수 있습니다.
-기존 이력과 미커밋 변경을 백업하고 이력 보존 방식을 정한 다음, 사용자가 통합을 완료해야 합니다.
-`.gitignore`는 이력을 합치거나 하위 `.git`을 제거하지 않습니다.
-
-루트 `.gitignore`는 빌드·의존성·캐시·업로드·로컬 설정을 제외합니다.
-하위 `.gitignore`도 해당 경로에서 계속 적용됩니다. 설정 예제·잠금 파일·Wrapper·하네스는 버전 관리 대상입니다.
-이미 추적 중인 파일은 ignore 추가만으로 추적이 해제되지 않으므로 커밋 전에 변경 목록을 확인합니다.
+상위 `ForTunCloud` 단일 Git 저장소에서 백엔드, 프런트, 하네스 설정을 함께 관리합니다.
+루트 `.gitignore`는 빌드·의존성·캐시·업로드·로컬 설정을 제외하며, 하위 `.gitignore`도 해당 경로에서 계속 적용됩니다.
+설정 예제·잠금 파일·Wrapper·하네스·CI 워크플로는 버전 관리 대상입니다.
 
 ## 상세 문서
 

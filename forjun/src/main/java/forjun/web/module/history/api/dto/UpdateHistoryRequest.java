@@ -34,7 +34,12 @@ public record UpdateHistoryRequest(
     LocalDate historyStartDate,
     
     /** 히스토리 종료날짜 */
-    @NotNull(message = "히스토리 종료날짜는 필수 항목입니다.")
-    LocalDate historyEndDate
+    LocalDate historyEndDate,
+
+    /** 공개 여부 */
+    Boolean isPublic,
+
+    /** 상단 고정 여부 */
+    Boolean pinned
 ) {
 }

@@ -118,6 +118,14 @@ public enum ErrorCode {
             HttpStatus.FORBIDDEN
     ),
 
+    //히스토리 기간 오류
+    HISTORY_INVALID_DATE_RANGE(
+            "종료일은 시작일보다 빠를 수 없습니다.",
+            "히스토리 기간 오류 -> startDate:{}, endDate:{}",
+            "HISTORY_INVALID_DATE_RANGE",
+            HttpStatus.BAD_REQUEST
+    ),
+
     //자기소개서
     PERSONAL_NOT_FOUND(
             "자기소개서가 존재하지 않습니다.",

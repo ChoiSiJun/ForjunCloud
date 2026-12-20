@@ -4,8 +4,11 @@ import forjun.web.exception.AppException;
 import forjun.web.module.personal.application.port.in.dto.*;
 import forjun.web.module.personal.application.port.out.*;
 import forjun.web.module.personal.domain.Personal;
+import forjun.web.module.personal.api.dto.SavePersonalRequest;
 import forjun.web.module.personal.api.mapper.PersonalApiMapper;
 import forjun.web.module.personal.infrastructure.image.PersonalImageAdapter;
+import forjun.web.module.personal.infrastructure.jpa.entity.PersonalEntity;
+import forjun.web.module.personal.infrastructure.jpa.mapper.PersonalEntityMapper;
 import forjun.web.module.system.application.port.in.FileQuery;
 import forjun.web.module.user.application.port.in.UserQuery;
 import forjun.web.module.user.domain.User;
@@ -112,8 +115,77 @@ class PersonalImageTest {
                 .contains(new PersonalImagePort.ImageInfo("file-1", "/image", "owner"));
     }
 
+    @Test void saveAndReadExternalLinks() {
+        var mapper = new PersonalApiMapper();
+        var request = new SavePersonalRequest(
+                1L, "Backend Developer", "Hong", "Univ", "4.2", "intro", null, false,
+                " user@example.com ", " https://github.com/user ", " https://linkedin.com/in/user ", " https://example.com ",
+                List.of(), List.of(), List.of(), List.of()
+        );
+        SavePersonalCommand cmd = mapper.toSavePersonalCommand("owner", request);
+        service.savePersonal(cmd);
+
+        verify(persistence).savePersonal(argThat(p ->
+                "user@example.com".equals(p.getEmail())
+                        && "https://github.com/user".equals(p.getGithubUrl())
+                        && "https://linkedin.com/in/user".equals(p.getLinkedinUrl())
+                        && "https://example.com".equals(p.getWebsiteUrl())
+                        && !p.isRemoveProfileImage()));
+
+        var entityMapper = new PersonalEntityMapper();
+        var domain = PersonalFactory.createPersonal(cmd);
+        var entity = entityMapper.toEntity(domain);
+        var restored = entityMapper.toDomain(entity);
+        when(persistence.getPersonal("owner")).thenReturn(Optional.of(restored));
+
+        var response = mapper.toPersonalResponseDto(service.getPersonal(new GetPersonalQuery("owner")));
+        assertThat(response.email()).isEqualTo("user@example.com");
+        assertThat(response.githubUrl()).isEqualTo("https://github.com/user");
+        assertThat(response.linkedinUrl()).isEqualTo("https://linkedin.com/in/user");
+        assertThat(response.websiteUrl()).isEqualTo("https://example.com");
+    }
+
+    @Test void removeProfileImageClearsExistingImageOnUpdate() {
+        PersonalEntity existing = PersonalEntity.builder()
+                .userId("owner")
+                .profileImageId("old-file")
+                .build();
+
+        SavePersonalCommand removeCmd = new SavePersonalCommand(
+                "owner", "job", "name", "education", "4", "intro", null, true,
+                "a@b.com", null, null, null,
+                List.of(), List.of(), List.of(), List.of()
+        );
+        service.savePersonal(removeCmd);
+        verify(persistence).savePersonal(argThat(p -> p.getProfile_image_id() == null && p.isRemoveProfileImage()));
+
+        existing.update(PersonalFactory.createPersonal(removeCmd), List.of(), List.of(), List.of(), List.of());
+        assertThat(existing.getProfileImageId()).isNull();
+        assertThat(existing.getEmail()).isEqualTo("a@b.com");
+    }
+
+    @Test void nullImageWithoutRemoveFlagPreservesExistingImageOnUpdate() {
+        PersonalEntity existing = PersonalEntity.builder()
+                .userId("owner")
+                .profileImageId("old-file")
+                .build();
+
+        SavePersonalCommand keepWithFalse = new SavePersonalCommand(
+                "owner", "job", "name", "education", "4", "intro", null, false,
+                null, null, null, null,
+                List.of(), List.of(), List.of(), List.of()
+        );
+        existing.update(PersonalFactory.createPersonal(keepWithFalse), List.of(), List.of(), List.of(), List.of());
+        assertThat(existing.getProfileImageId()).isEqualTo("old-file");
+
+        SavePersonalCommand keepWithNull = command(null);
+        existing.update(PersonalFactory.createPersonal(keepWithNull), List.of(), List.of(), List.of(), List.of());
+        assertThat(existing.getProfileImageId()).isEqualTo("old-file");
+    }
+
     SavePersonalCommand command(String id) {
         return new SavePersonalCommand("owner", "job", "name", "education", "4", "intro", id,
+                null, null, null, null, null,
                 List.of(), List.of(), List.of(), List.of());
     }
 }

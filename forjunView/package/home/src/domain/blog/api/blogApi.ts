@@ -8,11 +8,14 @@ export interface BlogPostInput {
   bodyMarkdown: string;
   status: BlogStatus;
   categoryId?: number | null;
+  thumbnailUrl?: string | null;
 }
 
 export interface BlogPostSummary extends Omit<BlogPostInput, 'bodyMarkdown'> {
   id: number;
   categoryId: number | null;
+  excerpt?: string;
+  thumbnailUrl?: string | null;
   createdAt: string;
   updatedAt: string;
   publishedAt: string | null;

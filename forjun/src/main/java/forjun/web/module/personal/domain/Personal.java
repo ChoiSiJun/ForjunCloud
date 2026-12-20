@@ -22,6 +22,11 @@ public class Personal {
     private String gradePointAverage;
     private String introduction;
     private String profile_image_id;
+    private String email;
+    private String githubUrl;
+    private String linkedinUrl;
+    private String websiteUrl;
+    private boolean removeProfileImage;
 
     @Builder.Default
     List<PersonalAward> personalAwards = new ArrayList<>();

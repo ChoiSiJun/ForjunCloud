@@ -25,9 +25,6 @@ public class HistoryFactory {
         if(command.historyStartDate() == null) {
             throw new IllegalArgumentException("historyStartDate is null");
         }
-        if(command.historyEndDate() == null) {
-            throw new IllegalArgumentException("historyEndDate is null");
-        }
         return History.builder()
             .userId(command.userId())
             .category(command.category())
@@ -37,6 +34,8 @@ public class HistoryFactory {
             .historySkill(command.historySkill())
             .historyStartDate(command.historyStartDate())
             .historyEndDate(command.historyEndDate())
+            .isPublic(command.isPublic() == null ? Boolean.TRUE : command.isPublic())
+            .pinned(Boolean.TRUE.equals(command.pinned()))
             .build();
     }
 
@@ -62,9 +61,6 @@ public class HistoryFactory {
         if(command.historyStartDate() == null) {
             throw new IllegalArgumentException("historyStartDate is null");
         }
-        if(command.historyEndDate() == null) {
-            throw new IllegalArgumentException("historyEndDate is null");
-        }
         return History.builder()
             .id(command.id())
                 .userId(command.userId())
@@ -75,6 +71,8 @@ public class HistoryFactory {
             .historySkill(command.historySkill())
             .historyStartDate(command.historyStartDate())
             .historyEndDate(command.historyEndDate())
+            .isPublic(command.isPublic() == null ? Boolean.TRUE : command.isPublic())
+            .pinned(Boolean.TRUE.equals(command.pinned()))
             .build();
     }
 }

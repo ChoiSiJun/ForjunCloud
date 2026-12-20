@@ -4,8 +4,9 @@ import SjTextField from '@common/ui/elements/input/SjTextField';
 import SjText from '@common/ui/elements/text/SjText';
 import SjChipList from '@common/ui/modules/SjChipList';
 import SjButton from '@common/ui/elements/button/SjButton';
-import { Paper, Grid, Box } from '@mui/material';
+import { Autocomplete, Paper, Grid, Box, TextField, Typography } from '@mui/material';
 import React, { useState, useMemo } from 'react';
+import { toast } from 'react-toastify';
 import { usePersonal } from '@domain/personal/hooks/usePersonal';
 
 interface SkillFormProps {
@@ -15,9 +16,9 @@ interface SkillFormProps {
 const SkillForm = ({ personalHook }: SkillFormProps) => {
   const { skills, handleAddListItem, handleRemoveListItem } = personalHook;
 
-  // 입력 필드의 현재 상태를 관리하기 위한 로컬 state를 추가합니다.
   const [skillCategory, setSkillCategory] = useState('');
   const [skillName, setSkillName] = useState('');
+  const [duplicateNotice, setDuplicateNotice] = useState<string | null>(null);
 
   // skills를 skillCategory별로 그룹화
   const groupedSkills = useMemo(() => {
@@ -32,28 +33,29 @@ const SkillForm = ({ personalHook }: SkillFormProps) => {
     return groups;
   }, [skills]);
 
-  // 추가 로직을 별도 함수로 분리하여 Enter 키와 버튼 클릭 모두에서 사용
+  const existingCategories = useMemo(() => Object.keys(groupedSkills), [groupedSkills]);
+
   const handleAddItem = () => {
     const category = skillCategory.trim();
     const name = skillName.trim();
 
-    if (category && name) {
-      // 부모 훅에서 가져온 함수 호출. 'skills' 필드를 명시적으로 전달합니다.
-      handleAddListItem('skills', { skillCategory: category, skillName: name });
-      setSkillCategory(''); // 입력창 초기화
-      setSkillName(''); // 입력창 초기화
-    }
-  };
+    if (!category || !name) return;
 
-  const handleCategoryKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      // skillName 입력 필드로 포커스 이동
-      const skillNameInput = document.getElementById('skill-name-input');
-      if (skillNameInput) {
-        skillNameInput.focus();
-      }
+    const isDuplicate = skills.some(
+      s => s.skillCategory.trim().toLowerCase() === category.toLowerCase() && s.skillName.trim().toLowerCase() === name.toLowerCase(),
+    );
+
+    if (isDuplicate) {
+      const msg = `'${category}' 카테고리에 '${name}' 기술이 이미 등록되어 있습니다.`;
+      setDuplicateNotice(msg);
+      toast.info(msg);
+      return;
     }
+
+    setDuplicateNotice(null);
+    handleAddListItem('skills', { skillCategory: category, skillName: name });
+    // 추가 후 카테고리는 유지하고 기술명만 초기화하여 연속 입력 지원
+    setSkillName('');
   };
 
   const handleSkillNameKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -63,24 +65,41 @@ const SkillForm = ({ personalHook }: SkillFormProps) => {
     }
   };
 
-  // SjTextField의 value와 onChange 핸들러를 관리합니다.
-  const handleCategoryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setSkillCategory(e.target.value);
-  };
-
   const handleSkillNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSkillName(e.target.value);
+    if (duplicateNotice) setDuplicateNotice(null);
   };
 
   return (
     <Paper sx={{ p: 3 }}>
       <SjText renderType="title" text="기술내역" />
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
+        기술을 추가하면 카테고리가 유지되어 같은 분류의 기술을 연속으로 등록할 수 있습니다.
+      </Typography>
 
-      <Grid container spacing={1} alignItems="center" sx={{ mb: 2 }}>
-        <Grid item xs={4}>
-          <SjTextField id="skill-category-input" label="기술 카테고리" value={skillCategory} onChange={handleCategoryChange} onKeyDown={handleCategoryKeyDown} placeholder="예: 프론트엔드" />
+      <Grid container spacing={1.5} alignItems="center" sx={{ mb: duplicateNotice ? 1 : 2 }}>
+        <Grid item xs={12} sm={4}>
+          <Autocomplete
+            freeSolo
+            options={existingCategories}
+            inputValue={skillCategory}
+            onInputChange={(_, newInputValue) => {
+              setSkillCategory(newInputValue);
+              if (duplicateNotice) setDuplicateNotice(null);
+            }}
+            renderInput={params => (
+              <TextField
+                {...params}
+                id="skill-category-input"
+                label="기술 카테고리"
+                placeholder="예: 프론트엔드"
+                size="small"
+                fullWidth
+              />
+            )}
+          />
         </Grid>
-        <Grid item xs={6}>
+        <Grid item xs={12} sm={6}>
           <SjTextField
             id="skill-name-input"
             label="기술명 (Enter 또는 버튼으로 등록)"
@@ -90,44 +109,62 @@ const SkillForm = ({ personalHook }: SkillFormProps) => {
             placeholder="예: React"
           />
         </Grid>
-        <Grid item xs={2}>
+        <Grid item xs={12} sm={2}>
           <SjButton ButtonType="input" buttonName="추가" onClick={handleAddItem} />
         </Grid>
       </Grid>
 
-      {/* skillCategory별로 그룹화하여 표시 */}
-      {Object.entries(groupedSkills).map(([category, skillList]) => (
-        <Box key={category} sx={{ mb: 3 }}>
-          <SjText
-            renderType="subtitle"
-            text={category}
-            sx={{
-              mb: 1,
-              cursor: 'pointer',
-              '&:hover': {
-                color: 'primary.main',
-                textDecoration: 'underline',
-              },
-            }}
-            onClick={() => {
-              setSkillCategory(category);
-              // 입력 필드에 포커스 이동
-              const categoryInput = document.getElementById('skill-category-input');
-              if (categoryInput) {
-                categoryInput.focus();
-              }
-            }}
-          />
-          <SjChipList
-            dataList={skillList.map(item => item.skillName)}
-            onDelete={chipIndex => {
-              // chipIndex는 해당 카테고리 내의 인덱스이므로, 원본 배열의 인덱스로 변환
-              const {originalIndex} = skillList[chipIndex];
-              handleRemoveListItem('skills', originalIndex);
-            }}
-          />
+      {duplicateNotice && (
+        <Typography variant="caption" color="warning.main" sx={{ display: 'block', mb: 2 }}>
+          {duplicateNotice}
+        </Typography>
+      )}
+
+      {Object.keys(groupedSkills).length === 0 ? (
+        <Box
+          sx={{
+            p: 3,
+            borderRadius: 2,
+            border: '1px dashed',
+            borderColor: 'divider',
+            textAlign: 'center',
+            color: 'text.secondary',
+          }}
+        >
+          <Typography variant="body2">등록된 기술 스택이 없습니다. 카테고리와 기술명을 입력해 추가해보세요.</Typography>
         </Box>
-      ))}
+      ) : (
+        Object.entries(groupedSkills).map(([category, skillList]) => (
+          <Box key={category} sx={{ mb: 3 }}>
+            <SjText
+              renderType="subtitle"
+              text={category}
+              sx={{
+                mb: 1,
+                cursor: 'pointer',
+                '&:hover': {
+                  color: 'primary.main',
+                  textDecoration: 'underline',
+                },
+              }}
+              onClick={() => {
+                setSkillCategory(category);
+                const skillNameInput = document.getElementById('skill-name-input');
+                if (skillNameInput) {
+                  skillNameInput.focus();
+                }
+              }}
+            />
+            <SjChipList
+              dataList={skillList.map(item => item.skillName)}
+              onDelete={chipIndex => {
+                const { originalIndex } = skillList[chipIndex];
+                handleRemoveListItem('skills', originalIndex);
+              }}
+            />
+          </Box>
+        ))
+      )}
     </Paper>
   );
 };

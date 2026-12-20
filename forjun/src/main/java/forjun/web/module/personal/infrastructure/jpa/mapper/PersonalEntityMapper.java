@@ -29,6 +29,10 @@ public class PersonalEntityMapper {
                 .gradePointAverage(personal.getGradePointAverage())
                 .introduction(personal.getIntroduction())
                 .profileImageId(personal.getProfile_image_id())
+                .email(personal.getEmail())
+                .githubUrl(personal.getGithubUrl())
+                .linkedinUrl(personal.getLinkedinUrl())
+                .websiteUrl(personal.getWebsiteUrl())
                 .build();
 
         // Award 매핑
@@ -135,6 +139,10 @@ public class PersonalEntityMapper {
                 .gradePointAverage(personalEntity.getGradePointAverage())
                 .introduction(personalEntity.getIntroduction())
                 .profile_image_id(personalEntity.getProfileImageId())
+                .email(personalEntity.getEmail())
+                .githubUrl(personalEntity.getGithubUrl())
+                .linkedinUrl(personalEntity.getLinkedinUrl())
+                .websiteUrl(personalEntity.getWebsiteUrl())
                 .personalAwards(personalAwards)
                 .personalSkills(personalSkills)
                 .personalCompanys(personalCompanys)

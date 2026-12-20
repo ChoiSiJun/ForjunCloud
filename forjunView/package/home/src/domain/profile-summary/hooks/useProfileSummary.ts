@@ -5,7 +5,7 @@ import { fetchPersonal } from '@domain/personal/api/usePersonalQuery';
 import { useOwnSummaryQuery, usePublishedSummaryQuery, useSaveSummaryMutation } from '../api/useProfileSummaryQueries';
 import { useAiSettingsQuery, useGenerateAiSummaryMutation } from '../api/useAiSummaryQueries';
 
-const categories = ['SI', 'SM', 'RND', 'TOY'];
+const categories = ['SI', 'SM', 'RND', 'TOY'] as const;
 
 async function buildPrompt(targetRole?: string) {
   const [personal, histories] = await Promise.all([

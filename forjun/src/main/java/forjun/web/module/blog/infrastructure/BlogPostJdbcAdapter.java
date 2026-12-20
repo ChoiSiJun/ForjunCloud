@@ -3,6 +3,7 @@ package forjun.web.module.blog.infrastructure;
 import forjun.web.module.blog.application.BlogPostList.Item;
 import forjun.web.module.blog.application.port.out.BlogPostStore;
 import forjun.web.module.blog.domain.BlogPost;
+import forjun.web.module.blog.domain.BlogPostPreview;
 import forjun.web.module.blog.domain.BlogStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -22,18 +23,24 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class BlogPostJdbcAdapter implements BlogPostStore {
 
-    private static final String LIST_COLUMNS = "SELECT id, title, status, created_at, updated_at, published_at, category_id";
-    private static final String DETAIL_COLUMNS = LIST_COLUMNS + ", body_markdown";
+    private static final String POST_COLUMNS = "SELECT id, title, body_markdown, status, created_at, updated_at, published_at, category_id, thumbnail_url";
     private static final String OWNED = " FROM blog_post WHERE author_id = ?";
-    private static final String DETAIL = DETAIL_COLUMNS + OWNED + " AND id = ?";
+    private static final String DETAIL = POST_COLUMNS + OWNED + " AND id = ?";
     private static final String UPDATED_ORDER = " ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?";
     private static final String PUBLISHED = " AND status = 'PUBLISHED'";
-    private static final RowMapper<Item> ITEM_MAPPER = (row, index) -> new Item(row.getLong("id"),
-            row.getString("title"), status(row), instant(row, "created_at"), instant(row, "updated_at"),
-            instant(row, "published_at"), row.getObject("category_id", Long.class));
+    private static final RowMapper<Item> ITEM_MAPPER = (row, index) -> {
+        String bodyMarkdown = row.getString("body_markdown");
+        String storedThumbnail = row.getString("thumbnail_url");
+        return new Item(row.getLong("id"), row.getString("title"), status(row),
+                instant(row, "created_at"), instant(row, "updated_at"), instant(row, "published_at"),
+                row.getObject("category_id", Long.class),
+                BlogPostPreview.extractExcerpt(bodyMarkdown),
+                BlogPostPreview.resolveThumbnailUrl(storedThumbnail, bodyMarkdown));
+    };
     private static final RowMapper<BlogPost> POST_MAPPER = (row, index) -> new BlogPost(row.getLong("id"),
             row.getString("title"), row.getString("body_markdown"), status(row), instant(row, "created_at"),
-            instant(row, "updated_at"), instant(row, "published_at"), row.getObject("category_id", Long.class));
+            instant(row, "updated_at"), instant(row, "published_at"), row.getObject("category_id", Long.class),
+            row.getString("thumbnail_url"));
 
     private final JdbcTemplate jdbc;
 
@@ -70,7 +77,7 @@ public class BlogPostJdbcAdapter implements BlogPostStore {
         }
         args.add(limit);
         args.add(offset);
-        return jdbc.query(LIST_COLUMNS + OWNED + statusFilter + categoryFilter + order, ITEM_MAPPER, args.toArray());
+        return jdbc.query(POST_COLUMNS + OWNED + statusFilter + categoryFilter + order, ITEM_MAPPER, args.toArray());
     }
 
     @Override
@@ -91,20 +98,21 @@ public class BlogPostJdbcAdapter implements BlogPostStore {
     @Override
     public BlogPost insert(long authorId, BlogPost post) {
         return jdbc.queryForObject("""
-                INSERT INTO blog_post (author_id, title, body_markdown, status, created_at, updated_at, published_at, category_id)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                RETURNING id, title, body_markdown, status, created_at, updated_at, published_at, category_id
+                INSERT INTO blog_post (author_id, title, body_markdown, status, created_at, updated_at, published_at, category_id, thumbnail_url)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                RETURNING id, title, body_markdown, status, created_at, updated_at, published_at, category_id, thumbnail_url
                 """, POST_MAPPER, authorId, post.title(), post.bodyMarkdown(), post.status().name(),
-                databaseTime(post.createdAt()), databaseTime(post.updatedAt()), databaseTime(post.publishedAt()), post.categoryId());
+                databaseTime(post.createdAt()), databaseTime(post.updatedAt()), databaseTime(post.publishedAt()),
+                post.categoryId(), post.thumbnailUrl());
     }
 
     @Override
     public void update(long authorId, BlogPost post) {
         jdbc.update("""
-                UPDATE blog_post SET title = ?, body_markdown = ?, status = ?, updated_at = ?, published_at = ?, category_id = ?
+                UPDATE blog_post SET title = ?, body_markdown = ?, status = ?, updated_at = ?, published_at = ?, category_id = ?, thumbnail_url = ?
                 WHERE author_id = ? AND id = ?
                 """, post.title(), post.bodyMarkdown(), post.status().name(), databaseTime(post.updatedAt()),
-                databaseTime(post.publishedAt()), post.categoryId(), authorId, post.id());
+                databaseTime(post.publishedAt()), post.categoryId(), post.thumbnailUrl(), authorId, post.id());
     }
 
     @Override

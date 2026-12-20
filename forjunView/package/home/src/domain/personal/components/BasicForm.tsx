@@ -1,5 +1,6 @@
-import { Avatar, Button, Grid, Paper, TextField, Typography, Dialog, DialogContent, IconButton, Box } from '@mui/material';
+import { Avatar, Button, Grid, Paper, TextField, Typography, Dialog, DialogContent, IconButton, Box, Divider, Stack } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { useState } from 'react';
 import { usePersonal } from '@domain/personal/hooks/usePersonal';
 
@@ -8,7 +9,7 @@ interface BasicFormProps {
 }
 
 const BasicForm = ({ personalHook }: BasicFormProps) => {
-  const { formik, previewImage, handleFileChange } = personalHook;
+  const { formik, previewImage, handleFileChange, handleRemoveProfileImage, hasPendingFile } = personalHook;
   const [imageDialogOpen, setImageDialogOpen] = useState(false);
 
   const handleImageClick = () => {
@@ -33,16 +34,30 @@ const BasicForm = ({ personalHook }: BasicFormProps) => {
             sx={{
               width: 120,
               height: 120,
-              mb: 1,
+              mb: 1.5,
               cursor: previewImage ? 'pointer' : 'default',
               '&:hover': previewImage ? { opacity: 0.8 } : {},
             }}
             onClick={handleImageClick}
           />
-          <Button variant="contained" component="label" disabled={personalHook.isSaving}>
-            이미지 선택
-            <input type="file" disabled={personalHook.isSaving} hidden accept="image/*" onChange={handleFileChange} />
-          </Button>
+          <Stack direction="row" spacing={1}>
+            <Button variant="contained" component="label" size="small" disabled={personalHook.isSaving}>
+              이미지 선택
+              <input type="file" disabled={personalHook.isSaving} hidden accept="image/*" onChange={handleFileChange} />
+            </Button>
+            {previewImage && (
+              <Button
+                variant="outlined"
+                color="error"
+                size="small"
+                startIcon={<DeleteOutlineIcon />}
+                disabled={personalHook.isSaving}
+                onClick={handleRemoveProfileImage}
+              >
+                {hasPendingFile ? '선택 취소' : '이미지 제거'}
+              </Button>
+            )}
+          </Stack>
         </Grid>
         <Grid item xs={12} sm={6}>
           <TextField
@@ -99,6 +114,69 @@ const BasicForm = ({ personalHook }: BasicFormProps) => {
             helperText={formik.touched.introduction && formik.errors.introduction}
             multiline
             rows={4}
+          />
+        </Grid>
+
+        <Grid item xs={12}>
+          <Divider sx={{ my: 1 }} />
+          <Typography variant="subtitle1" fontWeight={600} sx={{ mt: 1 }}>
+            외부 링크 및 연락처
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            입력한 항목만 공개 프로필 헤더에 버튼으로 표시됩니다. URL은 https:// 형식으로 입력해주세요.
+          </Typography>
+        </Grid>
+        <Grid item xs={12} sm={6}>
+          <TextField
+            fullWidth
+            label="이메일"
+            name="email"
+            type="email"
+            placeholder="user@example.com"
+            value={formik.values.email || ''}
+            onChange={formik.handleChange}
+            onBlur={formik.handleBlur}
+            error={!!(formik.touched.email && formik.errors.email)}
+            helperText={formik.touched.email && formik.errors.email}
+          />
+        </Grid>
+        <Grid item xs={12} sm={6}>
+          <TextField
+            fullWidth
+            label="GitHub URL"
+            name="githubUrl"
+            placeholder="https://github.com/username"
+            value={formik.values.githubUrl || ''}
+            onChange={formik.handleChange}
+            onBlur={formik.handleBlur}
+            error={!!(formik.touched.githubUrl && formik.errors.githubUrl)}
+            helperText={formik.touched.githubUrl && formik.errors.githubUrl}
+          />
+        </Grid>
+        <Grid item xs={12} sm={6}>
+          <TextField
+            fullWidth
+            label="LinkedIn URL"
+            name="linkedinUrl"
+            placeholder="https://linkedin.com/in/username"
+            value={formik.values.linkedinUrl || ''}
+            onChange={formik.handleChange}
+            onBlur={formik.handleBlur}
+            error={!!(formik.touched.linkedinUrl && formik.errors.linkedinUrl)}
+            helperText={formik.touched.linkedinUrl && formik.errors.linkedinUrl}
+          />
+        </Grid>
+        <Grid item xs={12} sm={6}>
+          <TextField
+            fullWidth
+            label="웹사이트 URL"
+            name="websiteUrl"
+            placeholder="https://example.com"
+            value={formik.values.websiteUrl || ''}
+            onChange={formik.handleChange}
+            onBlur={formik.handleBlur}
+            error={!!(formik.touched.websiteUrl && formik.errors.websiteUrl)}
+            helperText={formik.touched.websiteUrl && formik.errors.websiteUrl}
           />
         </Grid>
       </Grid>

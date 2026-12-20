@@ -19,6 +19,16 @@ public record SavePersonalCommand(
     String introduction,
     /** 업로드 응답의 fileId */
     String profile_image_id,
+    /** 프로필 이미지 명시적 삭제 여부 */
+    Boolean removeProfileImage,
+    /** 이메일 */
+    String email,
+    /** GitHub URL */
+    String githubUrl,
+    /** LinkedIn URL */
+    String linkedinUrl,
+    /** 웹사이트 URL */
+    String websiteUrl,
     /** 수상 명령 */
     List<PersonalAward> awards, 
     /** 스킬 명령 */

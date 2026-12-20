@@ -42,6 +42,22 @@ public class PersonalEntity {
     @Column(name = "profile_image_id")
     private String profileImageId;
 
+    /** 이메일 */
+    @Column(name = "email", length = 255)
+    private String email;
+
+    /** GitHub URL */
+    @Column(name = "github_url", length = 500)
+    private String githubUrl;
+
+    /** LinkedIn URL */
+    @Column(name = "linkedin_url", length = 500)
+    private String linkedinUrl;
+
+    /** 웹사이트 URL */
+    @Column(name = "website_url", length = 500)
+    private String websiteUrl;
+
     // 경력
     @Builder.Default
     @OneToMany(mappedBy = "personal", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -79,9 +95,15 @@ public class PersonalEntity {
         this.education = personal.getEducation();
         this.gradePointAverage = personal.getGradePointAverage();
         this.introduction = personal.getIntroduction();
+        this.email = personal.getEmail();
+        this.githubUrl = personal.getGithubUrl();
+        this.linkedinUrl = personal.getLinkedinUrl();
+        this.websiteUrl = personal.getWebsiteUrl();
 
         if(personal.getProfile_image_id() != null){
          this.profileImageId = personal.getProfile_image_id();
+        } else if (personal.isRemoveProfileImage()) {
+         this.profileImageId = null;
         }
 
         this.companies.clear();

@@ -40,18 +40,26 @@ public class HistoryEntity {
 
     private LocalDate  historyEndDate;
 
+    @Column(name = "is_public")
+    private Boolean isPublic;
+
+    @Column(name = "pinned")
+    private Boolean pinned;
+
     public void addHistorySkill(HistorySkillEntity skill) {
         historySkill.add(skill);
         skill.setHistory(this);
     }
 
-    public void updateHistory(String category, String project, String subject, String description, LocalDate historyStartDate, LocalDate historyEndDate, List<HistorySkillEntity> skillEntities) {
+    public void updateHistory(String category, String project, String subject, String description, LocalDate historyStartDate, LocalDate historyEndDate, Boolean isPublic, Boolean pinned, List<HistorySkillEntity> skillEntities) {
         this.category = category;
         this.project = project;
         this.subject = subject;
         this.description = description;
         this.historyStartDate = historyStartDate;
         this.historyEndDate = historyEndDate;
+        this.isPublic = isPublic;
+        this.pinned = pinned;
 
         // 기존의 historySkill 리스트를 모두 비워서 고아(orphan)로 만들어 삭제되도록 함
         this.historySkill.clear();

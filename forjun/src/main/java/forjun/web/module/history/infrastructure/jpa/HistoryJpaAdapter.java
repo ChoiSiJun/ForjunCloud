@@ -45,7 +45,10 @@ public class HistoryJpaAdapter implements HistoryJpaPort {
 
     @Override
     public List<History> getHistorys(String category , String userId) {
-        return historyEntityMapper.toDomains(historyRepository.findByCategoryAndUserIdOrderByHistoryStartDateDesc(category , userId));
+        List<HistoryEntity> entities = (category == null || category.isBlank() || "ALL".equalsIgnoreCase(category.trim()))
+                ? historyRepository.findByUserIdOrderByHistoryStartDateDesc(userId)
+                : historyRepository.findByCategoryAndUserIdOrderByHistoryStartDateDesc(category.trim(), userId);
+        return historyEntityMapper.toDomains(entities);
     }
 
     @Override

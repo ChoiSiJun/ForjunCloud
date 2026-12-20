@@ -29,19 +29,32 @@ public class PersonalFactory {
             .gradePointAverage(command.gradePointAverage())
             .introduction(command.introduction())
             .profile_image_id(command.profile_image_id())
-            .personalAwards(command.awards().stream()
+            .email(trimToNull(command.email()))
+            .githubUrl(trimToNull(command.githubUrl()))
+            .linkedinUrl(trimToNull(command.linkedinUrl()))
+            .websiteUrl(trimToNull(command.websiteUrl()))
+            .removeProfileImage(Boolean.TRUE.equals(command.removeProfileImage()) && command.profile_image_id() == null)
+            .personalAwards(command.awards() == null ? java.util.List.of() : command.awards().stream()
                 .map(data -> PersonalAward.builder().awardName(data.awardName()).build())
                 .collect(Collectors.toList()))
-            .personalSkills(command.skills().stream()
+            .personalSkills(command.skills() == null ? java.util.List.of() : command.skills().stream()
                 .map(data -> PersonalSkill.builder().skillName(data.skillName()).skillCategory(data.skillCategory()).build())
                 .collect(Collectors.toList()))
-            .personalCompanys(command.companies().stream()
+            .personalCompanys(command.companies() == null ? java.util.List.of() : command.companies().stream()
                 .map(data -> PersonalCompany.builder().companyName(data.companyName()).startDate(data.startDate()).endDate(data.endDate()).build())
                 .collect(Collectors.toList()))
 
-            .personalCertificates(command.certificates().stream()
+            .personalCertificates(command.certificates() == null ? java.util.List.of() : command.certificates().stream()
                 .map(data -> PersonalCertificate.builder().certificateName(data.certificateName()).certificateAcquisitionOrganization(data.certificateAcquisitionOrganization()).certificateAcquisitionDate(data.certificateAcquisitionDate()).build())
                 .collect(Collectors.toList()))
             .build();
+    }
+
+    private static String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }

@@ -37,6 +37,7 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-web-services'
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testImplementation 'org.springframework.security:spring-security-test'
+	testImplementation 'com.tngtech.archunit:archunit-junit5:1.3.0'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
 	//Swagger
@@ -63,10 +64,20 @@ dependencies {
 
 	//mapstruct
 	implementation("org.mapstruct:mapstruct:1.6.3")
-	annotationProcessor("org.mapstruct:mapstruct-processor:1.5.5.Final")
+	annotationProcessor("org.mapstruct:mapstruct-processor:1.6.3")
 
 }
 
 tasks.named('test') {
 	useJUnitPlatform()
+}
+
+tasks.register('unitTest', Test) {
+	group = 'verification'
+	description = 'Runs unit and architecture tests without @Tag("integration")'
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	useJUnitPlatform {
+		excludeTags 'integration'
+	}
 }

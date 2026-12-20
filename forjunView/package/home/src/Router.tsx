@@ -21,10 +21,12 @@ const BlogEditor = lazy(() => import('@pages/blog/BlogEditor'));
 const BlogCustomize = lazy(() => import('@pages/blog/BlogCustomize'));
 const PublicBlog = lazy(() => import('@pages/web/blog'));
 const PublicBlogPost = lazy(() => import('@pages/web/blog').then(module => ({ default: module.PublicBlogPost })));
+const AllHistory = lazy(() => import('@pages/history/all').then(module => ({ default: module.AllHistory })));
 const SiHistory = lazy(() => import('@pages/history/si').then(module => ({ default: module.SiHistory })));
 const SmHistory = lazy(() => import('@pages/history/sm').then(module => ({ default: module.SmHistory })));
 const RndHistory = lazy(() => import('@pages/history/rnd').then(module => ({ default: module.RndHistory })));
 const ToyHistory = lazy(() => import('@pages/history/toy').then(module => ({ default: module.ToyHistory })));
+const OpenAllHistory = lazy(() => import('@pages/web/history/all').then(module => ({ default: module.OpenAllHistory })));
 const OpenSiHistory = lazy(() => import('@pages/web/history/si').then(module => ({ default: module.OpenSiHistory })));
 const OpenSmHistory = lazy(() => import('@pages/web/history/sm').then(module => ({ default: module.OpenSmHistory })));
 const OpenRndHistory = lazy(() => import('@pages/web/history/rnd').then(module => ({ default: module.OpenRndHistory })));
@@ -51,6 +53,7 @@ const ForjunRouter = () => (
           <Route path="user/settings/password" element={<UserPasswordSettings />} />
           <Route path="user/settings/ai" element={<UserAiSettings />} />
           <Route path="user/settings/privacy" element={<UserPrivacySettings />} />
+          <Route path="history/all" element={<AllHistory />} />
           <Route path="history/si" element={<SiHistory />} />
           <Route path="history/sm" element={<SmHistory />} />
           <Route path="history/rnd" element={<RndHistory />} />
@@ -67,6 +70,7 @@ const ForjunRouter = () => (
         <Route index element={<OpenPersonal />} />
         <Route path="personal" element={<OpenPersonal />} />
         <Route path="summary" element={<Navigate replace to="../personal#profile-summary" />} />
+        <Route path="history/all" element={<OpenAllHistory />} />
         <Route path="history/si" element={<OpenSiHistory />} />
         <Route path="history/sm" element={<OpenSmHistory />} />
         <Route path="history/rnd" element={<OpenRndHistory />} />

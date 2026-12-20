@@ -20,12 +20,19 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class HistoryService implements HistoryQuery , HistoryUsecase {
+
+    /** 히스토리 정렬: 상단 고정 우선, 시작일 내림차순 */
+    private static final Comparator<History> HISTORY_ORDER = Comparator
+            .comparing((History history) -> Boolean.TRUE.equals(history.getPinned()), Comparator.reverseOrder())
+            .thenComparing(History::getHistoryStartDate, Comparator.nullsLast(Comparator.reverseOrder()));
 
     /** 히스토리 Jpa 포트 */
     private final HistoryJpaPort historyJpaPort;
@@ -35,6 +42,7 @@ public class HistoryService implements HistoryQuery , HistoryUsecase {
 
     @Override
     public void createHistory(CreateHistoryCommand command) {
+        validateDateRange(command.historyStartDate(), command.historyEndDate());
 
         //히스토리 도메인 생성 후 저장
         historyJpaPort.saveHistory(HistoryFactory.createHistory(command));
@@ -51,6 +59,8 @@ public class HistoryService implements HistoryQuery , HistoryUsecase {
         if (existing.getUserId() == null || !existing.getUserId().equals(command.userId())) {
             throw AppException.of(ErrorCode.HISTORY_NOT_ACCESS, command.id());
         }
+
+        validateDateRange(command.historyStartDate(), command.historyEndDate());
 
         //히스토리 도메인 생성 후 수정
         historyJpaPort.updateHistory(HistoryFactory.createHistory(command));
@@ -74,7 +84,9 @@ public class HistoryService implements HistoryQuery , HistoryUsecase {
     public List<History> getHistorys(GetHistorysQuery query) {
 
         //히스토리 리스트 조회
-        return historyJpaPort.getHistorys(query.category() , query.userId());
+        return historyJpaPort.getHistorys(normalizeCategory(query.category()), query.userId()).stream()
+                .sorted(HISTORY_ORDER)
+                .toList();
     }
 
     @Override
@@ -114,6 +126,22 @@ public class HistoryService implements HistoryQuery , HistoryUsecase {
         }
 
         //퍼블릭 히스토리 리스트 조회
-        return historyJpaPort.getHistorys(query.category() , query.userId());
+        return historyJpaPort.getHistorys(normalizeCategory(query.category()), query.userId()).stream()
+                .filter(history -> !Boolean.FALSE.equals(history.getIsPublic()))
+                .sorted(HISTORY_ORDER)
+                .toList();
+    }
+
+    private void validateDateRange(LocalDate startDate, LocalDate endDate) {
+        if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
+            throw AppException.of(ErrorCode.HISTORY_INVALID_DATE_RANGE, startDate, endDate);
+        }
+    }
+
+    private String normalizeCategory(String category) {
+        if (category == null || category.isBlank() || "ALL".equalsIgnoreCase(category.trim())) {
+            return "ALL";
+        }
+        return category.trim();
     }
 }

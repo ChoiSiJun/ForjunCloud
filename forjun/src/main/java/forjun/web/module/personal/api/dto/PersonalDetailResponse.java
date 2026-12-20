@@ -19,6 +19,14 @@ public record PersonalDetailResponse(
     //프로필 이미지
     String profileImageUrl,
     String profileImageId,
+    //이메일
+    String email,
+    //GitHub URL
+    String githubUrl,
+    //LinkedIn URL
+    String linkedinUrl,
+    //웹사이트 URL
+    String websiteUrl,
     //수상  
     List<PersonalAwardResponse> awards,
     //경력

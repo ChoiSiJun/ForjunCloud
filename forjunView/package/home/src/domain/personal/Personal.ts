@@ -4,6 +4,10 @@ export interface Personal {
   job: string;
   profileImageId: string | null;
   profileImageUrl: string | null;
+  email?: string | null;
+  githubUrl?: string | null;
+  linkedinUrl?: string | null;
+  websiteUrl?: string | null;
   education?: string;
   gradePointAverage?: string;
   introduction?: string;

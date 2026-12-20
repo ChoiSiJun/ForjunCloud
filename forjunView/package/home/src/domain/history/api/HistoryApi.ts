@@ -1,17 +1,26 @@
 import { defineEndpoint } from '@common/type/ApiEndPoint';
-import { History } from '@domain/history/History';
+import { History, HistoryCategory, HistoryCategoryFilter } from '@domain/history/History';
 
 const apiBase = '/history';
 const publicApiBase = '/public-history';
 
-export interface HistorySaveRequest extends Omit<History, 'id'> {}
-export interface HistoryUpdateRequest extends History {}
+export interface HistorySaveRequest extends Omit<History, 'id' | 'category'> {
+  category: HistoryCategory;
+}
+export interface HistoryUpdateRequest extends Omit<History, 'category'> {
+  category: HistoryCategory;
+}
 export interface HistoryDeleteRequest extends Pick<History, 'id'> {}
-export interface HistoryListRequest extends Pick<History, 'category'> {}
+export interface HistoryListRequest {
+  category: HistoryCategoryFilter;
+}
 export interface HistoryListResponse extends History {}
 export interface HistoryDetailRequest extends Pick<History, 'id'> {}
 export interface HistoryDetailResponse extends History {}
-export interface HistoryPublicListRequest extends Pick<History, 'userId' | 'category'> {}
+export interface HistoryPublicListRequest {
+  userId?: string;
+  category: HistoryCategoryFilter;
+}
 export interface HistoryPublicListResponse extends Omit<History, 'userId'> {}
 
 export const HISTORY_API_ENDPOINTS = {

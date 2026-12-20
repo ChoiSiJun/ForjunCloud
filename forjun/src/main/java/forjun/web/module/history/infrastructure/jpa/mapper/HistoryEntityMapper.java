@@ -23,6 +23,8 @@ public class HistoryEntityMapper {
                 .description(history.getDescription())
                 .historyStartDate(history.getHistoryStartDate())
                 .historyEndDate(history.getHistoryEndDate())
+                .isPublic(history.getIsPublic())
+                .pinned(history.getPinned())
                 .build();
 
         if (history.getHistorySkill() != null) {
@@ -42,8 +44,8 @@ public class HistoryEntityMapper {
 
     public void updateHistoryEntity(History history, HistoryEntity historyEntity) {
         if (historyEntity == null) return;
-        List<HistorySkillEntity> historySkillEntities = toSkillEntities(history.getHistorySkill());
-        historyEntity.updateHistory(history.getCategory(),history.getProject(),history.getSubject(),history.getDescription(),history.getHistoryStartDate(),history.getHistoryEndDate(),historySkillEntities);
+        List<HistorySkillEntity> historySkillEntities = history.getHistorySkill() == null ? List.of() : toSkillEntities(history.getHistorySkill());
+        historyEntity.updateHistory(history.getCategory(),history.getProject(),history.getSubject(),history.getDescription(),history.getHistoryStartDate(),history.getHistoryEndDate(),history.getIsPublic(),history.getPinned(),historySkillEntities);
     }
 
     public History toDomain(HistoryEntity entity) {
@@ -65,6 +67,8 @@ public class HistoryEntityMapper {
                 .description(entity.getDescription())
                 .historyStartDate(entity.getHistoryStartDate())
                 .historyEndDate(entity.getHistoryEndDate())
+                .isPublic(entity.getIsPublic() == null ? Boolean.TRUE : entity.getIsPublic())
+                .pinned(Boolean.TRUE.equals(entity.getPinned()))
                 .historySkill(skillList)
                 .build();
     }

@@ -105,6 +105,41 @@ module.exports = {
       "extends": [
         "plugin:storybook/recommended"
       ]
+    },
+    {
+      "files": [
+        "package/home/src/common/ui/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@domain",
+                "message": "공통 UI(common/ui)는 domain에 의존할 수 없습니다."
+              },
+              {
+                "name": "@pages",
+                "message": "공통 UI(common/ui)는 pages에 의존할 수 없습니다."
+              }
+            ],
+            "patterns": [
+              {
+                "group": [
+                  "@domain/*",
+                  "@pages/*",
+                  "**/domain",
+                  "**/domain/**",
+                  "**/pages",
+                  "**/pages/**"
+                ],
+                "message": "공통 UI(common/ui)는 domain 또는 pages에 의존할 수 없습니다."
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 };

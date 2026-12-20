@@ -1,17 +1,21 @@
 // WebContainer.tsx
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
-import { Link, Outlet, useNavigate, useParams, useLocation } from 'react-router-dom';
+import Chip from '@mui/material/Chip';
+import { Outlet, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { appTheme } from '@ui-kit/app/themes/appTheme';
+import { usePublicHistorySummary } from '@domain/history/hooks/usePublicHistory';
+
+type ProfileTab = 'PERSONAL' | 'ALL' | 'SI' | 'SM' | 'RND' | 'TOY';
 
 export default function WebContainer() {
   const { userId } = useParams();
   const location = useLocation();
-  const [activeTab, setActiveTab] = useState<'PERSONAL' | 'SI' | 'SM' | 'RND' | 'TOY'>('PERSONAL');
+  const [activeTab, setActiveTab] = useState<ProfileTab>('PERSONAL');
   const navigate = useNavigate();
   const blogScrollRef = useRef<HTMLDivElement>(null);
   const isBlog = /^\/web\/[^/]+\/blog(?:\/|$)/.test(location.pathname);
@@ -19,8 +23,31 @@ export default function WebContainer() {
   // 현재 경로가 /forjun/web으로 시작하는지 확인
   const basePath = location.pathname.startsWith('/forjun/web') ? '/forjun/web' : '/web';
 
+  // 공개 프로필 영역일 때만 전체 이력 건수를 조용히 조회하여 탭 뱃지로 표시
+  const { data: allPublicHistories } = usePublicHistorySummary(isBlog ? undefined : userId);
+
+  const categoryCounts = useMemo(() => {
+    const list = allPublicHistories || [];
+    const counts: Record<'ALL' | 'SI' | 'SM' | 'RND' | 'TOY', number> = {
+      ALL: list.length,
+      SI: 0,
+      SM: 0,
+      RND: 0,
+      TOY: 0,
+    };
+    list.forEach(item => {
+      const cat = (item.category || '').toUpperCase();
+      if (cat === 'SI' || cat === 'SM' || cat === 'RND' || cat === 'TOY') {
+        counts[cat] += 1;
+      }
+    });
+    return counts;
+  }, [allPublicHistories]);
+
   useEffect(() => {
-    if (location.pathname.includes('/history/si')) {
+    if (location.pathname.includes('/history/all')) {
+      setActiveTab('ALL');
+    } else if (location.pathname.includes('/history/si')) {
       setActiveTab('SI');
     } else if (location.pathname.includes('/history/sm')) {
       setActiveTab('SM');
@@ -42,18 +69,24 @@ export default function WebContainer() {
       <ThemeProvider theme={appTheme}>
         <CssBaseline />
         <Box sx={{ height: '100dvh', display: 'flex', flexDirection: 'column', bgcolor: 'background.paper' }}>
-          <Box component="header" sx={{ borderBottom: 1, borderColor: 'divider', flexShrink: 0 }}>
-            <Box sx={{ maxWidth: 1100, mx: 'auto', px: { xs: 2, sm: 4 }, py: 0.5, display: 'flex', justifyContent: 'flex-end' }}>
-              <Button component={Link} to={`/web/${encodeURIComponent(userId ?? '')}/profile`} size="small" sx={{ minHeight: 40 }}>
-                프로필
-              </Button>
-            </Box>
+          <Box ref={blogScrollRef} sx={{ flex: 1, overflowY: 'auto', minHeight: 0 }}>
+            <Outlet />
           </Box>
-          <Box ref={blogScrollRef} sx={{ flex: 1, overflowY: 'auto' }}><Outlet /></Box>
         </Box>
       </ThemeProvider>
     );
   }
+
+  const tabs: Array<{ key: ProfileTab; label: string; path: string; count?: number }> = [
+    { key: 'PERSONAL', label: '프로필', path: `${basePath}/${userId}/profile/personal` },
+    { key: 'ALL', label: '전체 이력', path: `${basePath}/${userId}/profile/history/all`, count: categoryCounts.ALL },
+    { key: 'SI', label: 'SI', path: `${basePath}/${userId}/profile/history/si`, count: categoryCounts.SI },
+    { key: 'SM', label: 'SM', path: `${basePath}/${userId}/profile/history/sm`, count: categoryCounts.SM },
+    { key: 'RND', label: 'R&D', path: `${basePath}/${userId}/profile/history/rnd`, count: categoryCounts.RND },
+    { key: 'TOY', label: 'Toy', path: `${basePath}/${userId}/profile/history/toy`, count: categoryCounts.TOY },
+  ];
+
+  const hasCountData = Array.isArray(allPublicHistories);
 
   return (
     <ThemeProvider theme={appTheme}>
@@ -64,6 +97,10 @@ export default function WebContainer() {
           display: 'flex',
           flexDirection: 'column',
           bgcolor: '#f7f8fa',
+          '@media print': {
+            height: 'auto',
+            bgcolor: '#ffffff',
+          },
         }}
       >
         {/* 상단 메뉴 */}
@@ -72,7 +109,7 @@ export default function WebContainer() {
             height: 64,
             flexShrink: 0,
             overflowX: 'auto',
-            px: 4,
+            px: { xs: 1.5, sm: 4 },
             bgcolor: 'rgba(255,255,255,0.98)',
             backdropFilter: 'blur(12px)',
             display: 'flex',
@@ -83,11 +120,14 @@ export default function WebContainer() {
             top: 0,
             zIndex: 1000,
             boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+            '@media print': {
+              display: 'none',
+            },
           }}
         >
           <Stack
             direction="row"
-            spacing={1.5}
+            spacing={1}
             sx={{
               position: 'relative',
               bgcolor: 'rgba(0,0,0,0.02)',
@@ -96,159 +136,73 @@ export default function WebContainer() {
               display: 'inline-flex',
             }}
           >
-            <Button
-              onClick={() => {
-                setActiveTab('PERSONAL');
-                navigate(`${basePath}/${userId}/profile/personal`);
-              }}
-              sx={{
-                color: activeTab === 'PERSONAL' ? '#5a67d8' : '#6b7280',
-                fontWeight: activeTab === 'PERSONAL' ? 600 : 500,
-                px: 3,
-                py: 1,
-                borderRadius: 2.5,
-                textTransform: 'none',
-                fontSize: '0.875rem',
-                backgroundColor: activeTab === 'PERSONAL' ? 'rgba(102, 126, 234, 0.12)' : 'transparent',
-                boxShadow: activeTab === 'PERSONAL' ? '0 2px 8px rgba(102, 126, 234, 0.15)' : 'none',
-                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                '&:hover': {
-                  bgcolor: 'rgba(102, 126, 234, 0.12)',
-                  color: '#5a67d8',
-                  transform: 'translateY(-1px)',
-                  boxShadow: '0 2px 8px rgba(102, 126, 234, 0.15)',
-                },
-                '&:active': {
-                  transform: 'translateY(0)',
-                },
-              }}
-            >
-              Profile
-            </Button>
-            <Button
-              onClick={() => {
-                setActiveTab('SI');
-                navigate(`${basePath}/${userId}/profile/history/si`);
-              }}
-              sx={{
-                color: activeTab === 'SI' ? '#5a67d8' : '#6b7280',
-                fontWeight: activeTab === 'SI' ? 600 : 500,
-                px: 3,
-                py: 1,
-                borderRadius: 2.5,
-                textTransform: 'none',
-                fontSize: '0.875rem',
-                backgroundColor: activeTab === 'SI' ? 'rgba(102, 126, 234, 0.12)' : 'transparent',
-                boxShadow: activeTab === 'SI' ? '0 2px 8px rgba(102, 126, 234, 0.15)' : 'none',
-                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                '&:hover': {
-                  bgcolor: 'rgba(102, 126, 234, 0.12)',
-                  color: '#5a67d8',
-                  transform: 'translateY(-1px)',
-                  boxShadow: '0 2px 8px rgba(102, 126, 234, 0.15)',
-                },
-                '&:active': {
-                  transform: 'translateY(0)',
-                },
-              }}
-            >
-              SI History
-            </Button>
-
-            <Button
-              onClick={() => {
-                setActiveTab('SM');
-                navigate(`${basePath}/${userId}/profile/history/sm`);
-              }}
-              sx={{
-                color: activeTab === 'SM' ? '#5a67d8' : '#6b7280',
-                fontWeight: activeTab === 'SM' ? 600 : 500,
-                px: 3,
-                py: 1,
-                borderRadius: 2.5,
-                textTransform: 'none',
-                fontSize: '0.875rem',
-                backgroundColor: activeTab === 'SM' ? 'rgba(102, 126, 234, 0.12)' : 'transparent',
-                boxShadow: activeTab === 'SM' ? '0 2px 8px rgba(102, 126, 234, 0.15)' : 'none',
-                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                '&:hover': {
-                  bgcolor: 'rgba(102, 126, 234, 0.12)',
-                  color: '#5a67d8',
-                  transform: 'translateY(-1px)',
-                  boxShadow: '0 2px 8px rgba(102, 126, 234, 0.15)',
-                },
-                '&:active': {
-                  transform: 'translateY(0)',
-                },
-              }}
-            >
-              SM History
-            </Button>
-
-            <Button
-              onClick={() => {
-                setActiveTab('RND');
-                navigate(`${basePath}/${userId}/profile/history/rnd`);
-              }}
-              sx={{
-                color: activeTab === 'RND' ? '#5a67d8' : '#6b7280',
-                fontWeight: activeTab === 'RND' ? 600 : 500,
-                px: 3,
-                py: 1,
-                borderRadius: 2.5,
-                textTransform: 'none',
-                fontSize: '0.875rem',
-                backgroundColor: activeTab === 'RND' ? 'rgba(102, 126, 234, 0.12)' : 'transparent',
-                boxShadow: activeTab === 'RND' ? '0 2px 8px rgba(102, 126, 234, 0.15)' : 'none',
-                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                '&:hover': {
-                  bgcolor: 'rgba(102, 126, 234, 0.12)',
-                  color: '#5a67d8',
-                  transform: 'translateY(-1px)',
-                  boxShadow: '0 2px 8px rgba(102, 126, 234, 0.15)',
-                },
-                '&:active': {
-                  transform: 'translateY(0)',
-                },
-              }}
-            >
-              RND History
-            </Button>
-
-            <Button
-              onClick={() => {
-                setActiveTab('TOY');
-                navigate(`${basePath}/${userId}/profile/history/toy`);
-              }}
-              sx={{
-                color: activeTab === 'TOY' ? '#5a67d8' : '#6b7280',
-                fontWeight: activeTab === 'TOY' ? 600 : 500,
-                px: 3,
-                py: 1,
-                borderRadius: 2.5,
-                textTransform: 'none',
-                fontSize: '0.875rem',
-                backgroundColor: activeTab === 'TOY' ? 'rgba(102, 126, 234, 0.12)' : 'transparent',
-                boxShadow: activeTab === 'TOY' ? '0 2px 8px rgba(102, 126, 234, 0.15)' : 'none',
-                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                '&:hover': {
-                  bgcolor: 'rgba(102, 126, 234, 0.12)',
-                  color: '#5a67d8',
-                  transform: 'translateY(-1px)',
-                  boxShadow: '0 2px 8px rgba(102, 126, 234, 0.15)',
-                },
-                '&:active': {
-                  transform: 'translateY(0)',
-                },
-              }}
-            >
-              Toy History
-            </Button>
+            {tabs.map(tab => {
+              const isActive = activeTab === tab.key;
+              return (
+                <Button
+                  key={tab.key}
+                  onClick={() => {
+                    setActiveTab(tab.key);
+                    navigate(tab.path);
+                  }}
+                  sx={{
+                    color: isActive ? '#5a67d8' : '#6b7280',
+                    fontWeight: isActive ? 600 : 500,
+                    px: { xs: 1.75, sm: 2.5 },
+                    py: 1,
+                    flexShrink: 0,
+                    borderRadius: 2.5,
+                    textTransform: 'none',
+                    fontSize: '0.875rem',
+                    whiteSpace: 'nowrap',
+                    backgroundColor: isActive ? 'rgba(102, 126, 234, 0.12)' : 'transparent',
+                    boxShadow: isActive ? '0 2px 8px rgba(102, 126, 234, 0.15)' : 'none',
+                    transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+                    '&:hover': {
+                      bgcolor: 'rgba(102, 126, 234, 0.12)',
+                      color: '#5a67d8',
+                    },
+                  }}
+                >
+                  <span>{tab.label}</span>
+                  {hasCountData && typeof tab.count === 'number' && (
+                    <Chip
+                      label={tab.count}
+                      size="small"
+                      sx={{
+                        ml: 0.75,
+                        height: 20,
+                        minWidth: 20,
+                        fontSize: '0.7rem',
+                        fontWeight: 600,
+                        bgcolor: isActive ? 'rgba(90, 103, 216, 0.18)' : 'rgba(107, 114, 128, 0.12)',
+                        color: isActive ? '#5a67d8' : '#6b7280',
+                        '& .MuiChip-label': { px: 0.75 },
+                      }}
+                    />
+                  )}
+                </Button>
+              );
+            })}
             <Button
               onClick={() => navigate(`/web/${encodeURIComponent(userId ?? '')}/blog`)}
-              sx={{ px: 3, flexShrink: 0, borderRadius: 2.5, textTransform: 'none' }}
+              sx={{
+                color: '#6b7280',
+                fontWeight: 500,
+                px: { xs: 1.75, sm: 2.5 },
+                py: 1,
+                flexShrink: 0,
+                borderRadius: 2.5,
+                textTransform: 'none',
+                fontSize: '0.875rem',
+                whiteSpace: 'nowrap',
+                '&:hover': {
+                  bgcolor: 'rgba(102, 126, 234, 0.12)',
+                  color: '#5a67d8',
+                },
+              }}
             >
-              Blog
+              블로그
             </Button>
           </Stack>
         </Box>
@@ -258,6 +212,9 @@ export default function WebContainer() {
           sx={{
             flex: 1,
             overflowY: 'auto',
+            '@media print': {
+              overflow: 'visible',
+            },
           }}
         >
           <Outlet />

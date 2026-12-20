@@ -10,7 +10,8 @@ application은 업무 순서·소유권·업무 예외를 처리하고 infrastru
 
 ## 현재 코드의 예외
 
-- ContentService는 ContentJpaAdapter를 직접 참조한다. 초기 구현의 예외이며 신규 코드의 기준이 아니다.
+- `ContentService`는 `ContentJpaAdapter`를 직접 참조한다. 초기 구현의 예외이며 신규 코드의 기준이 아니다.
+- `User`(`forjun.web.module.user.domain.User`)는 도메인 패키지에 Spring Security(`BCryptPasswordEncoder`) 의존이 남아 있는 기존 예외이며 신규 코드의 기준이 아니다.
 - Mapper는 MapStruct와 수동 구현이 혼재한다. 대상 모듈 방식을 유지하고 일괄 전환하지 않는다.
 - `Usecase/UseCase`, `Adapater` 등 기존 이름을 요청 없이 바꾸지 않는다.
 - 파일 업로드 포트에는 Spring MultipartFile 의존성이 있다. 현재 구조를 기록하되 무관한 작업에서 일괄 순수화하지 않는다.
@@ -32,4 +33,4 @@ application은 업무 순서·소유권·업무 예외를 처리하고 infrastru
 5. 여러 서버의 쓰기는 하나의 로컬 DB 트랜잭션으로 원자성을 보장할 수 없다. 보상·이벤트·일관성 정책을 작업별로 설계한다.
 6. 계약 테스트, 부분 실패 테스트, 관측·부하 검증, 단계적 전환·복구 경로를 준비한다.
 
-이 문서는 서버 분리를 준비하는 지침이다. 자동 import 검사나 실제 분산 처리를 추가한 것은 아니다.
+이 문서는 서버 분리를 준비하는 지침이다. 패키지·모듈 경계 규칙(`domain`의 Spring/JPA 비의존, `application`의 `infrastructure`/`api` 비의존, 타 모듈 `infrastructure` 직접 의존 금지)은 `src/test/java/forjun/web/ArchitectureBoundaryTest.java`(ArchUnit)에서 `unitTest` 실행 시 자동으로 검증하며, 실제 분산 처리는 도입하지 않았다.

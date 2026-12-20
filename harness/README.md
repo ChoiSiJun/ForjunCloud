@@ -13,14 +13,16 @@
 | `../.codex/config.toml` | 서브에이전트 동시 실행 상한 2 | 구현 후 QA 순서 유지 |
 | `../.codex/agents/backend.toml` | 백엔드 구현 담당 | API 계약과 백엔드 규칙에 따라 수정 |
 | `../.codex/agents/frontend.toml` | 프런트 커스텀 에이전트 | 독립 작업과 계약 기반 협업 |
-| `../.codex/agents/qa.toml` | 변경 검증 담당 | 요청 동작과 백엔드 영향 범위 검사 |
+| `../.codex/agents/qa.toml` | 변경 검증·코드 리뷰 담당 | 요청 동작·백엔드 영향 범위 검사 및 전체 변경분 리뷰 |
 | 각 저장소의 `AGENTS.md` | 저장소별 짧은 상시 지침 | 단독 체크아웃에서도 구조·스타일 유지 |
 | `TASK_TEMPLATE.md` | 최소 위임 정보 | 전체 대화 전달과 반복 탐색 감소 |
 | `API_CONTRACT_TEMPLATE.md` | 양쪽이 공유하는 HTTP 계약 | 필드·오류·null 해석 차이 방지 |
 | 백엔드 `docs/harness/ARCHITECTURE.md` | 계층 경계와 서버 분리 기준 | 기존 예외와 신규 규칙 구분 |
 | 각 저장소의 `docs/harness/TESTING.md` | 검증 범위와 환경 제약 | 환경 실패를 코드 성공으로 오인하지 않음 |
 | 각 저장소의 `scripts/verify.ps1` | 실패 시 즉시 중단하는 검증 진입점 | 마지막 명령 성공이 앞선 실패를 가리지 않음 |
-| 백엔드 `.agents/skills/forjun-maintenance/SKILL.md` | 유지보수·기능 개선 시 영향 분석과 선택 검증 | 변경에 관련된 동작만 검사 |
+| 백엔드 `.agents/skills/forjun-maintenance/SKILL.md` | 백엔드 유지보수·기능 개선 시 영향 분석과 선택 검증 | 변경에 관련된 동작만 검사 |
+| 프런트 `.agents/skills/forjun-view-maintenance/SKILL.md` | 프런트 유지보수·기능 개선 시 영향 분석과 선택 검증 | 계약 대조·UI 계층·화면 상태 확인 |
+| `../.github/workflows/ci.yml` | GitHub Actions CI | PR/push 시 백엔드 `unitTest` 및 프런트 `lint`/`typecheck`/`build` 자동 검증 |
 
 ## 작업 분류
 
@@ -75,10 +77,11 @@
 
 ## 현재 자동화 범위와 후속 작업
 
-검증 스크립트는 기존 lint·타입·테스트·빌드를 연결한다. 구조 규칙은 현재 지침과 diff 검토로 확인한다.
-자동 아키텍처 검사, HTTP 계약 테스트, 브라우저 E2E, 격리 테스트 DB, CI 연결은 아직 구현하지 않았다.
+검증 스크립트는 기존 lint·타입·테스트·빌드를 연결하며, 백엔드 `ArchitectureBoundaryTest`(ArchUnit)와 프런트 ESLint `no-restricted-imports`로 핵심 경계 규칙을 자동 검사한다.
+백엔드 기본 검증은 `@Tag("integration")`을 제외한 `unitTest` 태스크로 실행하며, 통합 테스트는 `application-test.yml`(`TEST_*` 환경 변수)로 프로필을 분리했다. GitHub Actions(`.github/workflows/ci.yml`)도 연결되어 있다.
+HTTP 계약 테스트, 프런트 컴포넌트 테스트(Vitest), 브라우저 E2E, DB 마이그레이션 자동화(Flyway)는 현재 보류·후속 대상이다.
 사용자가 테스트 DB를 준비했다. DB 테스트는 실제 테스트 연결·프로필·데이터 정리 설정을 확인한 뒤 실행한다.
-유지보수·기능 개선에는 백엔드의 `forjun-maintenance` 스킬을 사용한다. 스킬은 검사 범위를 정하는 절차이며
+유지보수·기능 개선에는 백엔드 `forjun-maintenance` 및 프런트 `forjun-view-maintenance` 스킬을 사용한다. 스킬은 검사 범위를 정하는 절차이며
 없는 DB/API/브라우저 테스트를 자동으로 제공하는 것은 아니다. 문서·포맷 수정에는 적용하지 않는다.
 후속 적용은 history의 작은 변경 → 계약 테스트 → 프로필 실패 복구 → 모듈 경계 검사 순으로 진행한다.
 실제 서버 분리·스키마 변경·운영 배포는 개별 작업에서 범위와 복구 방법을 정한다.

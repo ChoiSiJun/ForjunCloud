@@ -23,7 +23,11 @@ public record UpdateHistoryCommand(
     /** 히스토리 시작날짜 */
     LocalDate historyStartDate,
     /** 히스토리 종료날짜 */
-    LocalDate historyEndDate
+    LocalDate historyEndDate,
+    /** 공개 여부 */
+    Boolean isPublic,
+    /** 상단 고정 여부 */
+    Boolean pinned
 ) {
     
 }

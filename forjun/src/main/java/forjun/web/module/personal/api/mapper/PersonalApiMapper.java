@@ -25,18 +25,18 @@ public class PersonalApiMapper {
         List<SavePersonalCommand.PersonalCertificate> certificates = new ArrayList<>();
 
         // Awards
-        request.awards().forEach(a -> awards.add(new SavePersonalCommand.PersonalAward(a.awardName())));
+        if (request.awards() != null) request.awards().forEach(a -> awards.add(new SavePersonalCommand.PersonalAward(a.awardName())));
 
         // Skills
-        request.skills().forEach(s -> skills.add(new SavePersonalCommand.PersonalSkill(s.skillName(), s.skillCategory())));
+        if (request.skills() != null) request.skills().forEach(s -> skills.add(new SavePersonalCommand.PersonalSkill(s.skillName(), s.skillCategory())));
 
         // Companies
-        request.companies().forEach(c -> companies.add(new SavePersonalCommand.PersonalCompany(c.companyName(), c.startDate(), c.endDate())));
+        if (request.companies() != null) request.companies().forEach(c -> companies.add(new SavePersonalCommand.PersonalCompany(c.companyName(), c.startDate(), c.endDate())));
 
         // Certificates
-        request.certificates().forEach(c -> certificates.add(new SavePersonalCommand.PersonalCertificate(c.certificateName(), c.certificateAcquisitionOrganization(), c.certificateAcquisitionDate())));
+        if (request.certificates() != null) request.certificates().forEach(c -> certificates.add(new SavePersonalCommand.PersonalCertificate(c.certificateName(), c.certificateAcquisitionOrganization(), c.certificateAcquisitionDate())));
 
-        return new SavePersonalCommand(userId, request.job(), request.name(), request.education(), request.gradePointAverage(), request.introduction(), request.profile_image_id(), awards, skills, companies, certificates);
+        return new SavePersonalCommand(userId, request.job(), request.name(), request.education(), request.gradePointAverage(), request.introduction(), request.profile_image_id(), request.removeProfileImage(), request.email(), request.githubUrl(), request.linkedinUrl(), request.websiteUrl(), awards, skills, companies, certificates);
     }
 
 
@@ -101,6 +101,10 @@ public class PersonalApiMapper {
             personal.getIntroduction(),
             view.profileImageUrl(),
             personal.getProfile_image_id(),
+            personal.getEmail(),
+            personal.getGithubUrl(),
+            personal.getLinkedinUrl(),
+            personal.getWebsiteUrl(),
             awardList,
             companyList,
             skillList,

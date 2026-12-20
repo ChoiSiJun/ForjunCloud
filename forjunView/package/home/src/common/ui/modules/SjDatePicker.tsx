@@ -8,9 +8,12 @@ interface SjDatePickerProps {
   label: string;
   initialDate?: Dayjs | null; // 초기값 (optional)
   onDateChange?: (value: Dayjs | null) => void;
+  disabled?: boolean;
+  error?: boolean;
+  helperText?: string;
 }
 
-const SjDatePicker = ({ label, onDateChange, initialDate = null }: SjDatePickerProps) => {
+const SjDatePicker = ({ label, onDateChange, initialDate = null, disabled = false, error = false, helperText }: SjDatePickerProps) => {
   const [selectedDate, setSelectedDate] = useState<Dayjs | null>(initialDate);
 
   useEffect(() => {
@@ -26,7 +29,15 @@ const SjDatePicker = ({ label, onDateChange, initialDate = null }: SjDatePickerP
 
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
-      <DatePicker name="" label={label} value={selectedDate} onChange={handleChange} format="YYYY-MM-DD" slotProps={{ textField: { fullWidth: true } }} />
+      <DatePicker
+        name=""
+        label={label}
+        value={selectedDate}
+        onChange={handleChange}
+        disabled={disabled}
+        format="YYYY-MM-DD"
+        slotProps={{ textField: { fullWidth: true, error, helperText } }}
+      />
     </LocalizationProvider>
   );
 };

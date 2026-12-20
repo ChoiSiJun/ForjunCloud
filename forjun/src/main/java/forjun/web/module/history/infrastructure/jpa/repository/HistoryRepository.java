@@ -12,6 +12,9 @@ public interface HistoryRepository extends JpaRepository<HistoryEntity, Integer>
     
     //카테고리 , 이용자 정보로 히스토리 이력 가져오기
     List<HistoryEntity> findByCategoryAndUserIdOrderByHistoryStartDateDesc(String category, String userId);
+
+    //이용자 전체 히스토리 이력 가져오기
+    List<HistoryEntity> findByUserIdOrderByHistoryStartDateDesc(String userId);
 }
 
 

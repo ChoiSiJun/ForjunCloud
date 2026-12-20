@@ -10,6 +10,7 @@
 - API 타입은 `defineEndpoint`와 `GetRequestType/GetResponseType` 패턴을 따른다. Java와의 일치는 별도 계약으로 확인한다.
 - 대표 예제: `package/home/src/domain/history/hooks/useHistory.ts`, `domain/history/api/useInsertHistoryMutation.ts`.
 - 프로필 이미지 변경 시 `scripts/test-personal-profile.cjs`와 백엔드의 `docs/personal-images.md` 계약을 확인한다.
+- 기존 기능의 버그 수정·기능 개선에는 `.agents/skills/forjun-view-maintenance/SKILL.md`의 영향 분석·선택 검증 절차를 사용한다. 문서·포맷 수정에는 강제하지 않는다.
 - `powershell -NoProfile -File scripts/verify.ps1`로 lint·각 워크스페이스 타입·프로필 시나리오를 검증한다.
 - 서비스 빌드는 `-Suite full`, Storybook까지는 `-Suite full -Storybook`을 사용한다. 상세 범위는 `docs/harness/TESTING.md`에 있다.
 - UI 동작을 변경하면 관련 화면의 성공·실패·로딩 상태를 확인한다. 빌드 성공을 브라우저 검증으로 간주하지 않는다.

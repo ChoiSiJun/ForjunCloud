@@ -7,6 +7,7 @@ import forjun.web.module.blog.application.port.out.BlogAuthorLookup;
 import forjun.web.module.blog.application.port.out.BlogCategoryStore;
 import forjun.web.module.blog.application.port.out.BlogPostStore;
 import forjun.web.module.blog.domain.BlogPost;
+import forjun.web.module.blog.domain.BlogPostPreview;
 import forjun.web.module.blog.domain.BlogStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -50,8 +51,9 @@ public class BlogService {
         validate(command);
         categories.lockAuthor(authorId);
         BlogCategoryService.requireOwned(categories, authorId, command.categoryId());
+        String thumbnailUrl = command.thumbnailSpecified() ? command.thumbnailUrl() : null;
         return posts.insert(authorId, BlogPost.create(command.title(), command.bodyMarkdown(),
-                command.status(), now(), command.categoryId()));
+                command.status(), now(), command.categoryId(), thumbnailUrl));
     }
 
     @Transactional
@@ -60,8 +62,10 @@ public class BlogService {
         BlogPost post = posts.lockOwned(authorId, postId).orElseThrow(() -> notFound(postId));
         validate(command);
         Long categoryId = command.categorySpecified() ? command.categoryId() : post.categoryId();
+        String thumbnailUrl = command.thumbnailSpecified() ? command.thumbnailUrl() : post.thumbnailUrl();
         BlogCategoryService.requireOwned(categories, authorId, categoryId);
-        BlogPost updated = post.edit(command.title(), command.bodyMarkdown(), command.status(), now(), categoryId);
+        BlogPost updated = post.edit(command.title(), command.bodyMarkdown(), command.status(), now(),
+                categoryId, thumbnailUrl);
         posts.update(authorId, updated);
         return updated;
     }
@@ -76,6 +80,9 @@ public class BlogService {
         if (command.status() != BlogStatus.DRAFT
                 && (command.title().isBlank() || command.bodyMarkdown().isBlank())) {
             throw AppException.of(ErrorCode.VALIDATION_FAILED, "blog post content");
+        }
+        if (command.thumbnailUrl() != null && !BlogPostPreview.isValidThumbnailUrl(command.thumbnailUrl())) {
+            throw AppException.of(ErrorCode.VALIDATION_FAILED, "blog thumbnailUrl");
         }
     }
 
@@ -93,6 +100,7 @@ public class BlogService {
     }
 
     public record WritePost(String title, String bodyMarkdown, BlogStatus status,
-                            boolean categorySpecified, Long categoryId) {
+                            boolean categorySpecified, Long categoryId,
+                            boolean thumbnailSpecified, String thumbnailUrl) {
     }
 }

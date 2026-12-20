@@ -41,6 +41,10 @@ const FormValuesConvert = (personalData: PersonalDetailResponse | undefined) => 
       job: '',
       profileImageUrl: null,
       profileImageId: null,
+      email: '',
+      githubUrl: '',
+      linkedinUrl: '',
+      websiteUrl: '',
       education: '',
       gradePointAverage: '',
       introduction: '',
@@ -55,11 +59,49 @@ const FormValuesConvert = (personalData: PersonalDetailResponse | undefined) => 
     ...personalData,
     profileImageId: personalData.profileImageId ?? null,
     profileImageUrl: personalData.profileImageUrl ?? null,
+    email: personalData.email ?? '',
+    githubUrl: personalData.githubUrl ?? '',
+    linkedinUrl: personalData.linkedinUrl ?? '',
+    websiteUrl: personalData.websiteUrl ?? '',
     companies: personalData.companies || [],
     awards: personalData.awards || [],
     skills: personalData.skills || [],
     certificates: personalData.certificates || [],
   } as PersonalFormValues;
+};
+
+const createPersonalValidationSchema = () => {
+  const baseString = Yup.string();
+  const isFullYup = typeof (baseString as { max?: unknown })?.max === 'function';
+  if (!isFullYup) {
+    return Yup.object({
+      name: Yup.string().required('이름은 필수입니다.'),
+      job: Yup.string().required('직무는 필수입니다.'),
+    });
+  }
+
+  const optionalUrlRule = Yup.string()
+    .nullable()
+    .max(500, 'URL은 500자 이하로 입력해주세요.')
+    .test('safe-http-url', 'http:// 또는 https://로 시작하는 올바른 URL을 입력해주세요.', value => {
+      if (!value || !value.trim()) return true;
+      return /^https?:\/\/.+/i.test(value.trim());
+    });
+
+  return Yup.object({
+    name: Yup.string().required('이름은 필수입니다.'),
+    job: Yup.string().required('직무는 필수입니다.'),
+    email: Yup.string()
+      .nullable()
+      .max(255, '이메일은 255자 이하로 입력해주세요.')
+      .test('email-format', '올바른 이메일 형식을 입력해주세요.', value => {
+        if (!value || !value.trim()) return true;
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+      }),
+    githubUrl: optionalUrlRule,
+    linkedinUrl: optionalUrlRule,
+    websiteUrl: optionalUrlRule,
+  });
 };
 
 export const usePersonal = () => {
@@ -87,22 +129,20 @@ export const usePersonal = () => {
 
   /** 상태관리 */
 
-  // 미리보기 이미지 상태
+  // 미리보기 이미지 상태 (index 0)
   const [previewImage, setPreviewImage] = useState<string | null>(null);
 
-  // 실제 파일 이미지 상태
+  // 실제 파일 이미지 상태 (index 1 — scripts/test-personal-profile.cjs 계약 유지)
   const [profileImage, setProfileImage] = useState<File | null>(null);
   const submitting = useRef(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [removeProfileImage, setRemoveProfileImage] = useState(false);
 
   // Form
   const formik = useFormik<PersonalFormValues>({
     initialValues: loadedData,
     enableReinitialize: true,
-    validationSchema: Yup.object({
-      name: Yup.string().required('이름은 필수입니다.'),
-      job: Yup.string().required('직무는 필수입니다.'),
-    }),
+    validationSchema: createPersonalValidationSchema(),
     onSubmit: async currentValues => {
       if (submitting.current) return;
       submitting.current = true;
@@ -111,16 +151,25 @@ export const usePersonal = () => {
       let uploadedFileId: string | null = null;
       try {
         let imageId = previousId;
+        let shouldRemoveImage = false;
         if (profileImage) {
           const response = await fileUploadMutation({ uploadFile: profileImage, directory: 'profile' });
           uploadedFileId = response.fileId;
           imageId = response.fileId;
           await formik.setFieldValue('profileImageId', imageId, false);
+        } else if (removeProfileImage) {
+          imageId = null;
+          shouldRemoveImage = true;
         }
         const submitData: PersonalSaveRequest = {
           name: currentValues.name,
           job: currentValues.job,
           profile_image_id: imageId,
+          removeProfileImage: shouldRemoveImage,
+          email: currentValues.email?.trim() || '',
+          githubUrl: currentValues.githubUrl?.trim() || '',
+          linkedinUrl: currentValues.linkedinUrl?.trim() || '',
+          websiteUrl: currentValues.websiteUrl?.trim() || '',
           education: currentValues.education,
           grade_point_average: currentValues.gradePointAverage,
           introduction: currentValues.introduction,
@@ -135,6 +184,7 @@ export const usePersonal = () => {
         };
         await personalSaveMutation(submitData);
         setProfileImage(null);
+        setRemoveProfileImage(false);
         queryClient.invalidateQueries(['personal']);
         toast.success('등록되었습니다.');
       } catch (error) {
@@ -145,6 +195,7 @@ export const usePersonal = () => {
               const saved = await fetchPersonal();
               if (saved.profileImageId === uploadedFileId) {
                 setProfileImage(null);
+                setRemoveProfileImage(false);
                 queryClient.setQueryData(['personal'], saved);
                 queryClient.invalidateQueries(['personal']);
                 toast.success('저장된 내용을 확인했습니다.');
@@ -175,8 +226,19 @@ export const usePersonal = () => {
     const file = e.target.files?.[0];
     if (!file || submitting.current) return;
     setProfileImage(file);
+    setRemoveProfileImage(false);
     e.target.value = '';
   };
+
+  // 프로필 이미지 제거
+  const handleRemoveProfileImage = useCallback(() => {
+    if (submitting.current) return;
+    if (profileImage) {
+      setProfileImage(null);
+    } else if (loadedData.profileImageId || loadedData.profileImageUrl) {
+      setRemoveProfileImage(true);
+    }
+  }, [profileImage, loadedData.profileImageId, loadedData.profileImageUrl]);
 
   // 리스트 추가/삭제
   const handleAddListItem = useCallback(
@@ -217,16 +279,7 @@ export const usePersonal = () => {
   // 회사 삭제
   const handleRemoveCompany = useCallback(
     (index: number) => {
-      const currentCompanies = formik.values.companies;
-      let updatedCompanies: PersonalCompanyFormValues[];
-
-      if (index === 0) {
-        updatedCompanies = [...currentCompanies];
-        updatedCompanies[0] = { companyName: '', startDate: '', endDate: '' };
-      } else {
-        updatedCompanies = currentCompanies.filter((_, i) => i !== index);
-      }
-
+      const updatedCompanies = formik.values.companies.filter((_, i) => i !== index);
       formik.setFieldValue('companies', updatedCompanies);
     },
     [formik],
@@ -253,20 +306,7 @@ export const usePersonal = () => {
   // 자격증 삭제
   const handleRemoveCertificate = useCallback(
     (index: number) => {
-      const currentCertificates = formik.values.certificates;
-      let updatedCertificates: PersonalCertificateFormValues[];
-
-      if (index === 0) {
-        updatedCertificates = [...currentCertificates];
-        updatedCertificates[0] = {
-          certificateName: '',
-          certificateAcquisitionOrganization: '',
-          certificateAcquisitionDate: '',
-        };
-      } else {
-        updatedCertificates = currentCertificates.filter((_, i) => i !== index);
-      }
-
+      const updatedCertificates = formik.values.certificates.filter((_, i) => i !== index);
       formik.setFieldValue('certificates', updatedCertificates);
     },
     [formik],
@@ -285,20 +325,30 @@ export const usePersonal = () => {
   );
 
   useEffect(() => {
-    if (!profileImage) {
-      setPreviewImage(loadedData.profileImageUrl);
+    if (profileImage) {
+      const url = URL.createObjectURL(profileImage);
+      setPreviewImage(url);
+      return () => URL.revokeObjectURL(url);
+    }
+    if (removeProfileImage) {
+      setPreviewImage(null);
       return undefined;
     }
-    const url = URL.createObjectURL(profileImage);
-    setPreviewImage(url);
-    return () => URL.revokeObjectURL(url);
-  }, [profileImage, loadedData.profileImageUrl]);
+    setPreviewImage(loadedData.profileImageUrl);
+    return undefined;
+  }, [profileImage, removeProfileImage, loadedData.profileImageUrl]);
+
+  const hasImageChanges = Boolean(profileImage) || removeProfileImage;
 
   return {
     formik,
     isSaving,
     previewImage,
+    hasImageChanges,
+    removeProfileImage,
+    hasPendingFile: Boolean(profileImage),
     handleFileChange,
+    handleRemoveProfileImage,
     companies: formik.values.companies,
     skills: formik.values.skills,
     awards: formik.values.awards,

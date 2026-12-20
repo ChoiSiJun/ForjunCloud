@@ -1,5 +1,6 @@
 package forjun.web.module.personal.api.dto;
 
+import jakarta.validation.constraints.Size;
 import java.util.List;
 // Lombok 어노테이션 불필요
 
@@ -19,6 +20,20 @@ public record SavePersonalRequest(
     String introduction,
     //자기소개서 프로필 이미지
     String profile_image_id,
+    //프로필 이미지 삭제 여부
+    Boolean removeProfileImage,
+    //이메일
+    @Size(max = 255, message = "이메일은 255자 이하여야 합니다.")
+    String email,
+    //GitHub URL
+    @Size(max = 500, message = "GitHub URL은 500자 이하여야 합니다.")
+    String githubUrl,
+    //LinkedIn URL
+    @Size(max = 500, message = "LinkedIn URL은 500자 이하여야 합니다.")
+    String linkedinUrl,
+    //웹사이트 URL
+    @Size(max = 500, message = "웹사이트 URL은 500자 이하여야 합니다.")
+    String websiteUrl,
     //자기소개서 수상
     List<PersonalAwardRequest> awards,
     //자기소개서 경력

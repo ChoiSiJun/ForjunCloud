@@ -65,12 +65,15 @@ class BlogApiTest {
         mvc.perform(put(MANAGE + "/1")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/profile-summary")).andExpect(status().isForbidden());
 
-        var item = new Item(1, "공개 글", BlogStatus.PUBLISHED, DATE, DATE, DATE, 12L);
+        var item = new Item(1, "공개 글", BlogStatus.PUBLISHED, DATE, DATE, DATE, 12L,
+                "오늘의 기록", "/api/files/download/blog/a.jpg");
         when(blog.listPublished("owner", null, 0, 20)).thenReturn(new BlogPostList(List.of(item), 0, 20, false));
         mvc.perform(get(PUBLIC))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, containsString("no-store")))
                 .andExpect(jsonPath("$.items[0].publishedAt").value(DATE.toString()))
+                .andExpect(jsonPath("$.items[0].excerpt").value("오늘의 기록"))
+                .andExpect(jsonPath("$.items[0].thumbnailUrl").value("/api/files/download/blog/a.jpg"))
                 .andExpect(jsonPath("$.items[0].bodyMarkdown").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.page").value(0))
                 .andExpect(jsonPath("$.size").value(20))
@@ -79,8 +82,8 @@ class BlogApiTest {
 
     @Test
     void createsDraftUsingAuthenticatedOwnerAndReturnsNullPublicationDate() throws Exception {
-        var write = new WritePost("", "", BlogStatus.DRAFT, false, null);
-        when(blog.create(42, write)).thenReturn(new BlogPost(1, "", "", BlogStatus.DRAFT, DATE, DATE, null, null));
+        var write = new WritePost("", "", BlogStatus.DRAFT, false, null, false, null);
+        when(blog.create(42, write)).thenReturn(new BlogPost(1, "", "", BlogStatus.DRAFT, DATE, DATE, null, null, null));
 
         mvc.perform(post(MANAGE).with(owner()).contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -90,7 +93,8 @@ class BlogApiTest {
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.bodyMarkdown").value(""))
                 .andExpect(jsonPath("$.createdAt").value(DATE.toString()))
-                .andExpect(jsonPath("$.publishedAt").value(nullValue()));
+                .andExpect(jsonPath("$.publishedAt").value(nullValue()))
+                .andExpect(jsonPath("$.thumbnailUrl").value(nullValue()));
         verify(blog).create(42, write);
     }
 
@@ -101,8 +105,8 @@ class BlogApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items").isEmpty());
 
-        var write = new WritePost("제목", "본문", BlogStatus.PUBLISHED, false, null);
-        when(blog.update(42, 1, write)).thenReturn(new BlogPost(1, "제목", "본문", BlogStatus.PUBLISHED, DATE, DATE, DATE, 12L));
+        var write = new WritePost("제목", "본문", BlogStatus.PUBLISHED, false, null, false, null);
+        when(blog.update(42, 1, write)).thenReturn(new BlogPost(1, "제목", "본문", BlogStatus.PUBLISHED, DATE, DATE, DATE, 12L, null));
         mvc.perform(put(MANAGE + "/1").with(owner()).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"title":"제목","bodyMarkdown":"본문","status":"PUBLISHED"}
@@ -127,11 +131,13 @@ class BlogApiTest {
                 .andExpect(jsonPath("$.code").value("BLOG_POST_NOT_FOUND"));
 
         when(blog.getPublished("owner", 2))
-                .thenReturn(new BlogPost(2, "공개 글", "본문", BlogStatus.PUBLISHED, DATE, DATE, DATE, 12L));
+                .thenReturn(new BlogPost(2, "공개 글", "본문", BlogStatus.PUBLISHED, DATE, DATE, DATE, 12L,
+                        "/api/files/download/blog/a.jpg"));
         mvc.perform(get(PUBLIC + "/2"))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, containsString("no-store")))
-                .andExpect(jsonPath("$.bodyMarkdown").value("본문"));
+                .andExpect(jsonPath("$.bodyMarkdown").value("본문"))
+                .andExpect(jsonPath("$.thumbnailUrl").value("/api/files/download/blog/a.jpg"));
     }
 
     @Test
@@ -204,12 +210,71 @@ class BlogApiTest {
         verify(blog).listOwned(42, null, 0L, 0, 20);
         verify(blog).listPublished("owner", 12L, 0, 20);
 
-        var removed = new WritePost("", "", BlogStatus.DRAFT, true, null);
-        when(blog.update(42, 1, removed)).thenReturn(new BlogPost(1, "", "", BlogStatus.DRAFT, DATE, DATE, null, null));
+        var removed = new WritePost("", "", BlogStatus.DRAFT, true, null, false, null);
+        when(blog.update(42, 1, removed)).thenReturn(new BlogPost(1, "", "", BlogStatus.DRAFT, DATE, DATE, null, null, null));
         mvc.perform(put(MANAGE + "/1").with(owner()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"\",\"bodyMarkdown\":\"\",\"status\":\"DRAFT\",\"categoryId\":null}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.categoryId").value(nullValue()));
         verify(blog).update(42, 1, removed);
+    }
+
+    @Test
+    void handlesThumbnailUrlAssignmentClearOmissionAndRejectsDangerousSchemes() throws Exception {
+        String cover = "/api/files/download/blog/cover.jpg";
+        var assigned = new WritePost("산책", "본문", BlogStatus.PUBLISHED, false, null, true, cover);
+        when(blog.create(42, assigned)).thenReturn(
+                new BlogPost(1, "산책", "본문", BlogStatus.PUBLISHED, DATE, DATE, DATE, null, cover));
+        mvc.perform(post(MANAGE).with(owner()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"산책","bodyMarkdown":"본문","status":"PUBLISHED","thumbnailUrl":"/api/files/download/blog/cover.jpg"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.thumbnailUrl").value(cover));
+        verify(blog).create(42, assigned);
+
+        var cleared = new WritePost("", "", BlogStatus.DRAFT, false, null, true, null);
+        when(blog.update(42, 1, cleared)).thenReturn(
+                new BlogPost(1, "", "", BlogStatus.DRAFT, DATE, DATE, null, null, null));
+        mvc.perform(put(MANAGE + "/1").with(owner()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"","bodyMarkdown":"","status":"DRAFT","thumbnailUrl":""}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.thumbnailUrl").value(nullValue()));
+        mvc.perform(put(MANAGE + "/1").with(owner()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"","bodyMarkdown":"","status":"DRAFT","thumbnailUrl":null}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.thumbnailUrl").value(nullValue()));
+        verify(blog, times(2)).update(42, 1, cleared);
+
+        mvc.perform(post(MANAGE).with(owner()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"제목","bodyMarkdown":"본문","status":"DRAFT","thumbnailUrl":"javascript:alert(1)"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        mvc.perform(post(MANAGE).with(owner()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"제목","bodyMarkdown":"본문","status":"DRAFT","thumbnailUrl":"data:image/png;base64,AAAA"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        mvc.perform(post(MANAGE).with(owner()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"제목","bodyMarkdown":"본문","status":"DRAFT","thumbnailUrl":123}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        mvc.perform(post(MANAGE).with(owner()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"제목\",\"bodyMarkdown\":\"본문\",\"status\":\"DRAFT\",\"thumbnailUrl\":\"\\n\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        mvc.perform(post(MANAGE).with(owner()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"제목\",\"bodyMarkdown\":\"본문\",\"status\":\"DRAFT\",\"thumbnailUrl\":\"\\t\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
     }
 
     private static RequestPostProcessor owner() {

@@ -8,6 +8,11 @@ export interface PersonalSaveRequest {
   name: string;
   job: string;
   profile_image_id: string | null;
+  removeProfileImage?: boolean;
+  email?: string;
+  githubUrl?: string;
+  linkedinUrl?: string;
+  websiteUrl?: string;
   education?: string;
   grade_point_average?: string;
   introduction?: string;

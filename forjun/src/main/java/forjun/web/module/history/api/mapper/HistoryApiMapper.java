@@ -47,6 +47,8 @@ public interface HistoryApiMapper {
     GetPublicHistorysQuery toGetHistorysQuery(GetPublicHistoryListRequest request);
     
     /** 히스토리 응답 매핑 */
+    @Mapping(target = "isPublic", expression = "java(!Boolean.FALSE.equals(history.getIsPublic()))")
+    @Mapping(target = "pinned", expression = "java(Boolean.TRUE.equals(history.getPinned()))")
     HistoryDetailResponse toHistoryResponse(History history);
     
     /** 히스토리 리스트 응답 매핑 */

@@ -1,6 +1,6 @@
 # ForTunCloud 작업 지침
 
-- `forjun`은 Java 17 / Spring Boot 백엔드, `forjunView`는 Yarn 4 / React 프런트다. 상위 단일 Git 저장소로 통합 중이며 하위 `.git` 정리는 사용자가 수행한다.
+- `forjun`은 Java 17 / Spring Boot 백엔드, `forjunView`는 Yarn 4 / React 프런트다. 두 프로젝트와 하네스는 상위 단일 Git 저장소에서 함께 관리한다.
 - Git 변경 작업은 사용자가 수행한다. 명시적인 요청 없이 브랜치 전환·스테이징·커밋·reset·clean·push·merge를 하지 않는다. status·diff 등 읽기 전용 조회는 가능하다.
 - 변경 전에 대상 저장소의 `AGENTS.md`와 `git status --short`를 확인한다. 기존 사용자 변경을 보존한다.
 - 기존 폴더, 이름, 스타일, 라이브러리를 따른다. 요청과 무관한 이동·일괄 포맷·리팩터링을 하지 않는다.
@@ -26,6 +26,7 @@
 | 백엔드 수정 | `forjun/AGENTS.md` |
 | 프런트 수정 | `forjunView/AGENTS.md` |
 | 백엔드 중심 버그 수정·기능 개선 | `forjun/.agents/skills/forjun-maintenance/SKILL.md` |
+| 프런트 중심 버그 수정·기능 개선 | `forjunView/.agents/skills/forjun-view-maintenance/SKILL.md` |
 | API 계약 변경 | `harness/API_CONTRACT_TEMPLATE.md` |
 | 모듈 경계·서버 분리 검토 | `forjun/docs/harness/ARCHITECTURE.md` |
 | DB·백엔드 테스트 | `forjun/docs/harness/TESTING.md` |

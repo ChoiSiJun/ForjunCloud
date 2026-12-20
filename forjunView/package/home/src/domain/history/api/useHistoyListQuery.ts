@@ -1,3 +1,4 @@
+import { useQuery } from 'react-query';
 import { HISTORY_API_ENDPOINTS } from '@domain/history/api/HistoryApi';
 import { useQueryWithLoading } from '@config/hooks/useQueryWithLoading';
 import { GetResponseType, GetRequestType } from '@common/utill/type-utils';
@@ -20,5 +21,13 @@ export const useHistoryListQuery = (params: HistoryListRequest) => {
   return useQueryWithLoading<HistoryListResponse[]>({
     queryKey: ['history', params.category],
     queryFn: () => fetchHistoryList(params),
+  });
+};
+
+export const useSilentHistoryListQuery = (params: HistoryListRequest) => {
+  return useQuery<HistoryListResponse[]>({
+    queryKey: ['history', params.category],
+    queryFn: () => fetchHistoryList(params),
+    retry: false,
   });
 };
