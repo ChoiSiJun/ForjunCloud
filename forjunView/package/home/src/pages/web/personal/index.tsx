@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Avatar, Box, Button, Chip, CircularProgress, Divider, Grid, Paper, Stack, Typography, alpha, useTheme } from '@mui/material';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import {
@@ -13,9 +13,12 @@ import {
   LinkedIn as LinkedInIcon,
   Language as LanguageIcon,
   Print as PrintIcon,
+  Description as DescriptionIcon,
   PushPin as PushPinIcon,
   ArrowForward as ArrowForwardIcon,
 } from '@mui/icons-material';
+import { Viewer } from '@toast-ui/react-editor';
+import '@toast-ui/editor/dist/toastui-editor-viewer.css';
 import usePublicPersonal from '@domain/personal/hooks/usePublicPersonal';
 import { usePublicHistorySummary } from '@domain/history/hooks/usePublicHistory';
 import {
@@ -40,6 +43,8 @@ const OpenPersonal = () => {
   const summary = usePublicProfileSummary(userId || '');
   const { data: publicHistories } = usePublicHistorySummary(userId);
   const summaryRef = useRef<HTMLDivElement>(null);
+  const originalTitleRef = useRef<string | null>(null);
+  const [printMode, setPrintMode] = useState<'resume' | 'projects' | null>(null);
   const isLoading = personal.isLoading || (!personal.isFetchedAfterMount && personal.isFetching);
   const isError = personal.isFetchedAfterMount && personal.isError;
   const personalData = personal.isFetchedAfterMount && personal.isSuccess ? personal.data : undefined;
@@ -53,6 +58,48 @@ const OpenPersonal = () => {
   useEffect(() => {
     if (requestedSummary) summaryRef.current?.scrollIntoView({ block: 'start' });
   }, [requestedSummary, isLoading, isError, summaryLoading, summaryError, publishedSummary]);
+
+  // 인쇄 종료 시 원래 document.title 및 printMode 복원 + 렌더 완료 후 인쇄 실행
+  useEffect(() => {
+    if (!printMode) return undefined;
+
+    const restoreAfterPrint = () => {
+      if (originalTitleRef.current !== null) {
+        document.title = originalTitleRef.current;
+        originalTitleRef.current = null;
+      }
+      setPrintMode(null);
+    };
+
+    window.addEventListener('afterprint', restoreAfterPrint);
+
+    let raf2 = 0;
+    let timer = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        timer = window.setTimeout(() => {
+          window.print();
+        }, 80);
+      });
+    });
+
+    return () => {
+      window.removeEventListener('afterprint', restoreAfterPrint);
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+      window.clearTimeout(timer);
+    };
+  }, [printMode]);
+
+  // 언마운트 시 document.title 원복 보장
+  useEffect(() => {
+    return () => {
+      if (originalTitleRef.current !== null) {
+        document.title = originalTitleRef.current;
+        originalTitleRef.current = null;
+      }
+    };
+  }, []);
 
   const totalCareerDuration = useMemo(
     () => calculateTotalCareerDuration(personalData?.companies),
@@ -71,6 +118,16 @@ const OpenPersonal = () => {
     () => (publicHistories || []).filter(item => item.pinned === true),
     [publicHistories],
   );
+
+  const handlePrint = (mode: 'resume' | 'projects') => {
+    if (mode === 'projects' && pinnedProjects.length === 0) return;
+    if (originalTitleRef.current === null) {
+      originalTitleRef.current = document.title;
+    }
+    const baseName = (personalData?.name || 'profile').trim() || 'profile';
+    document.title = mode === 'projects' ? `${baseName}_대표프로젝트` : `${baseName}_이력서`;
+    setPrintMode(mode);
+  };
 
   const formatShortDate = (dateStr?: string | null) => {
     if (!dateStr) return '-';
@@ -138,6 +195,8 @@ const OpenPersonal = () => {
     {} as Record<string, string[]>,
   );
 
+  const isProjectsPrint = printMode === 'projects';
+
   return (
     <WepContentBox color="#000" bgColor="#f5f7fa">
       <Box
@@ -149,13 +208,15 @@ const OpenPersonal = () => {
           alignItems: 'start',
           gap: 4,
           py: { xs: 3, md: 5 },
-          '@media print': {
-            width: '100%',
-            maxWidth: '100%',
-            gridTemplateColumns: '1fr',
-            gap: 2,
-            py: 0,
-          },
+          '@media print': isProjectsPrint
+            ? { display: 'none' }
+            : {
+                width: '100%',
+                maxWidth: '100%',
+                gridTemplateColumns: '1fr',
+                gap: 2,
+                py: 0,
+              },
         }}
       >
         {/* 프로필 카드 */}
@@ -188,15 +249,18 @@ const OpenPersonal = () => {
             },
           }}
         >
-          {/* 우상단 인쇄 / PDF 내보내기 버튼 */}
-          <Box
+          {/* 우상단 PDF 내보내기 버튼 (이력서 / 대표 프로젝트 분리 출력) */}
+          <Stack
+            direction="row"
+            spacing={1}
+            flexWrap="wrap"
+            justifyContent="flex-end"
+            useFlexGap
             sx={{
               position: { xs: 'static', sm: 'absolute' },
               top: 16,
               right: 16,
               zIndex: 2,
-              display: 'flex',
-              justifyContent: 'flex-end',
               mb: { xs: 1.5, sm: 0 },
               '@media print': {
                 display: 'none',
@@ -207,7 +271,8 @@ const OpenPersonal = () => {
               variant="outlined"
               size="small"
               startIcon={<PrintIcon />}
-              onClick={() => window.print()}
+              disabled={printMode !== null}
+              onClick={() => handlePrint('resume')}
               sx={{
                 color: 'white',
                 borderColor: 'rgba(255,255,255,0.45)',
@@ -218,9 +283,29 @@ const OpenPersonal = () => {
                 },
               }}
             >
-              이력서 PDF / 인쇄
+              이력서 PDF
             </Button>
-          </Box>
+            {pinnedProjects.length > 0 && (
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<DescriptionIcon />}
+                disabled={printMode !== null}
+                onClick={() => handlePrint('projects')}
+                sx={{
+                  color: 'white',
+                  borderColor: 'rgba(255,255,255,0.45)',
+                  textTransform: 'none',
+                  '&:hover': {
+                    borderColor: 'white',
+                    bgcolor: 'rgba(255,255,255,0.12)',
+                  },
+                }}
+              >
+                대표 프로젝트 PDF
+              </Button>
+            )}
+          </Stack>
 
           <Box
             sx={{
@@ -434,7 +519,7 @@ const OpenPersonal = () => {
           </Grid>
         </Grid>
 
-        {/* 대표 프로젝트 섹션 */}
+        {/* 대표 프로젝트 섹션 (이력서 인쇄 시 분리하여 숨김) */}
         {pinnedProjects.length > 0 && (
           <Paper
             elevation={0}
@@ -444,7 +529,7 @@ const OpenPersonal = () => {
               borderRadius: 3,
               border: `1px solid ${theme.palette.divider}`,
               bgcolor: 'white',
-              '@media print': { p: 2.5 },
+              '@media print': { display: 'none' },
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 2.5 }}>
@@ -904,6 +989,110 @@ const OpenPersonal = () => {
           )}
         </Box>
       </Box>
+
+      {/* 대표 프로젝트 전용 인쇄 뷰 (화면에서는 숨김, 대표 프로젝트 PDF 출력 시에만 표시) */}
+      {isProjectsPrint && pinnedProjects.length > 0 && (
+        <Box
+          sx={{
+            display: 'none',
+            '@media print': {
+              display: 'block',
+              width: '100%',
+              bgcolor: '#ffffff',
+              color: '#111827',
+              px: 1,
+              py: 0,
+            },
+          }}
+        >
+          {/* 상단 포트폴리오 헤더 */}
+          <Box sx={{ pb: 2, mb: 3, borderBottom: '2px solid #111827' }}>
+            <Typography variant="h4" fontWeight={800} sx={{ mb: 0.75 }}>
+              대표 프로젝트 포트폴리오
+            </Typography>
+            <Stack direction="row" spacing={2} flexWrap="wrap" alignItems="center" useFlexGap>
+              <Typography variant="subtitle1" fontWeight={600}>
+                {personalData.name || '-'} · {personalData.job || '-'}
+              </Typography>
+              {personalData.email && (
+                <Typography variant="body2" color="text.secondary">
+                  {personalData.email}
+                </Typography>
+              )}
+              {safeGithub && (
+                <Typography variant="body2" color="text.secondary">
+                  {safeGithub}
+                </Typography>
+              )}
+              <Typography variant="body2" fontWeight={600} color="primary" sx={{ ml: 'auto' }}>
+                총 {pinnedProjects.length}개 프로젝트
+              </Typography>
+            </Stack>
+          </Box>
+
+          {/* 대표 프로젝트별 상세 페이지 */}
+          {pinnedProjects.map((project, idx) => {
+            const projectNum = String(idx + 1).padStart(2, '0');
+            const durationText = formatProjectDuration(project.historyStartDate, project.historyEndDate);
+            const skills = project.historySkill || [];
+
+            return (
+              <Box
+                key={project.id}
+                sx={{
+                  breakBefore: idx > 0 ? 'page' : 'auto',
+                  pageBreakBefore: idx > 0 ? 'always' : 'auto',
+                  pb: 3,
+                }}
+              >
+                <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
+                  <Typography variant="subtitle2" fontWeight={800} color="primary">
+                    PROJECT {projectNum}
+                  </Typography>
+                  {project.category && (
+                    <Chip
+                      label={CATEGORY_SHORT_LABELS[project.category] || project.category}
+                      size="small"
+                      variant="outlined"
+                    />
+                  )}
+                </Stack>
+
+                <Typography variant="h5" fontWeight={800} sx={{ mb: 0.5, wordBreak: 'break-word' }}>
+                  {project.project}
+                </Typography>
+
+                {project.subject && (
+                  <Typography variant="subtitle1" color="text.secondary" sx={{ mb: 1, wordBreak: 'break-word' }}>
+                    {project.subject}
+                  </Typography>
+                )}
+
+                <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" sx={{ mb: 2 }}>
+                  <Typography variant="body2" color="text.secondary">
+                    {formatShortDate(project.historyStartDate)} ~ {project.historyEndDate ? formatShortDate(project.historyEndDate) : '진행 중'}
+                  </Typography>
+                  {durationText && <Chip label={durationText} size="small" variant="outlined" />}
+                </Stack>
+
+                {skills.length > 0 && (
+                  <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap sx={{ mb: 2.5 }}>
+                    {skills.map((skill, skillIdx) => (
+                      <Chip key={`${skill}-${skillIdx}`} label={skill} size="small" variant="outlined" />
+                    ))}
+                  </Stack>
+                )}
+
+                <Divider sx={{ mb: 2.5 }} />
+
+                <Box sx={{ wordBreak: 'break-word' }}>
+                  <Viewer initialValue={project.description || '상세 설명이 없습니다.'} />
+                </Box>
+              </Box>
+            );
+          })}
+        </Box>
+      )}
     </WepContentBox>
   );
 };

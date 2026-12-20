@@ -98,7 +98,9 @@ export default function WebContainer() {
           flexDirection: 'column',
           bgcolor: '#f7f8fa',
           '@media print': {
+            display: 'block',
             height: 'auto',
+            overflow: 'visible',
             bgcolor: '#ffffff',
           },
         }}
@@ -213,6 +215,8 @@ export default function WebContainer() {
             flex: 1,
             overflowY: 'auto',
             '@media print': {
+              display: 'block',
+              height: 'auto',
               overflow: 'visible',
             },
           }}

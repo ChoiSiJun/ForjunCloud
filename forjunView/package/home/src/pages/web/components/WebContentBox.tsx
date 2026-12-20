@@ -30,6 +30,7 @@ const WepContentBox = forwardRef<HTMLDivElement, WepContentBoxProps>(
           color,
           py: noPadding ? 0 : 4,
           '@media print': {
+            display: 'block',
             height: 'auto',
             overflow: 'visible',
             bgcolor: '#ffffff',
